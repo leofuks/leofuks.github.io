@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pifi Flute Maker — Calculadora de Furos</title>
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#2b2a26;--acc:#7a5c2e;--err:#b3261e;--warn:#9a6700;--ok:#1e7a3a;--line:#e2dccd}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--acc);color:#fff;padding:14px 22px}header h1{margin:0;font-size:20px}header p{margin:2px 0 0;opacity:.85}
+main{max-width:1250px;margin:auto;padding:16px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+h2{margin:0 0 10px;font-size:16px;color:var(--acc)}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:5px 6px;text-align:right;white-space:nowrap}
+th{background:#faf7f0;font-weight:600;font-size:12px}td:first-child,th:first-child{text-align:left}
+input,select{width:100%;padding:4px 6px;border:1px solid #cfc7b4;border-radius:5px;font:inherit;text-align:right}
+input.name{text-align:left}input.bad{border-color:var(--err);background:#fdecea}input:disabled{background:#f1eee6;color:#666}
+input.fs{width:90px;background:#fffbe9;border-color:var(--acc);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+label{font-size:12px;font-weight:600;display:block;margin-bottom:3px}
+.cell{font-size:10px;opacity:.6;font-weight:400}
+button{background:var(--acc);color:#fff;border:0;border-radius:6px;padding:6px 12px;cursor:pointer;font:inherit}
+button.sec{background:#e9e2d2;color:var(--ink)}button.sm{padding:2px 8px}
+.msgs div{padding:4px 8px;border-radius:5px;margin:3px 0}.e{background:#fdecea;color:var(--err)}.w{background:#fff4d6;color:var(--warn)}
+.okm{background:#e4f4e8;color:var(--ok)}
+.tag{font-size:11px;padding:1px 5px;border-radius:4px;background:#fff4d6;color:var(--warn)}
+.scroll{overflow-x:auto}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;align-items:center}
+details summary{cursor:pointer;font-weight:600;color:var(--acc)}
+.pass{color:var(--ok)}.fail{color:var(--err)}svg{width:100%;height:90px}
+#flute{height:auto;touch-action:none;user-select:none;-webkit-user-select:none;background:#fcfaf4;border:1px solid var(--line);border-radius:8px}
+#flute [data-k]{cursor:grab}#flute .hdl:hover{fill:#c9a35a}
+#selPanel{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;padding:8px;border:1px dashed var(--line);border-radius:8px;margin-top:8px;min-height:48px}
+#selPanel>div{min-width:130px}
+.cg{color:var(--ok)}.cw{color:var(--warn)}.cb{color:var(--err)}.xe{color:var(--err);font-weight:600}
+.keybox{display:grid;grid-template-columns:minmax(220px,320px) 1fr;gap:12px;align-items:end;margin-bottom:12px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fcfaf4}
+#keySel{text-align:left;font-weight:600}#keyInfo{font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Pifi Flute Maker</h1><p><span id="keyHdr">Flauta em F</span> — furos e frequências, reprodução fiel da planilha Hoekje/Benade + desenho interativo</p></header>
+<main>
+<section class="card"><h2>Parâmetros gerais</h2>
+ <div class="keybox">
+  <div><label>Tonalidade de referência — nota grave (todos os furos fechados)</label><select id="keySel"></select></div>
+  <div id="keyInfo"></div>
+ </div>
+ <div class="grid">
+  <div><label>Razão λ / comprimento <span class="cell">B2</span></label><input id="ratio"></div>
+  <div><label>Velocidade do som c (cm/s) <span class="cell">B3</span></label><input id="c"></div>
+  <div><label>fc alvo (Hz) — referência <span class="cell">B4</span></label><input id="fcT"></div>
+  <div><label>Espessura da parede t (cm) <span class="cell">B5</span></label><input id="t"></div>
+  <div><label>Coef. da ponta <span class="cell">I15: 0,6133·C15/2</span></label><input id="endK"></div>
+  <div><label>Iterações <span class="cell">planilha = 5</span></label><input id="iters"></div>
+ </div>
+ <div class="row"><label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="ccAuto" style="width:auto"> Cc automático <span class="tag">fórmula inferida — na planilha J8:J15 são constantes</span></label></div>
+ <div class="msgs" id="msgs"></div>
+</section>
+
+<section class="card"><h2>Escala e furos (de cima para baixo; última linha = todos fechados)</h2>
+ <div class="scroll"><table id="inTbl"><thead><tr>
+  <th>Nota <span class="cell">A</span></th><th>f desejada (Hz) <span class="cell">B</span></th><th>Diâm. tubo 2a (cm) <span class="cell">C</span></th>
+  <th>Diâm. furo 2b (cm) <span class="cell">D</span></th><th>Cc (cm) <span class="cell">J</span></th><th></th></tr></thead><tbody></tbody></table></div>
+ <div class="row"><button id="addRow" class="sec">+ Linha</button><button id="reset" class="sec">Restaurar exemplo da planilha (F)</button></div>
+</section>
+
+<section class="card"><h2>Desenho interativo da flauta</h2>
+ <div class="row" style="margin-top:0">
+  <label style="display:flex;gap:6px;align-items:center;margin:0"><input type="checkbox" id="lock" style="width:auto"> Geometria travada (manual)</label>
+  <button id="regen" class="sec">↺ Recalcular posições pela escala</button>
+  <span style="font-size:12px;opacity:.8">Arraste furos, embocadura, rolha, extremidades ou as alças. ■ acima do furo = redimensionar (arraste vertical). Clique para editar em mm.</span>
+ </div>
+ <svg id="flute" viewBox="0 0 1000 240"></svg>
+ <div id="selPanel"></div>
+ <div class="msgs" id="geoMsg"></div>
+</section>
+
+<section class="card"><h2>Resultados</h2>
+ <div class="scroll"><table id="outTbl"></table></div>
+ <p style="font-size:12px;opacity:.8">Edite <b>f sonora</b> (Enter) para mover o furo correspondente (última linha: move o fundo). Colunas <span class="tag">extensão</span> não existem na planilha.</p>
+ <details style="margin-top:10px"><summary>Detalhes das iterações</summary><div id="iterDetail" class="scroll"></div></details>
+</section>
+
+<section class="card"><h2>Furo de embocadura</h2>
+ <div class="grid">
+  <div><label>Área do furo (cm²) <span class="cell">B39</span></label><input id="embA"></div>
+  <div><label>Diâm. tubo na embocadura (cm) <span class="cell">C39</span></label><input id="embBore"></div>
+ </div><div id="embOut" style="margin-top:8px"></div>
+ <p style="font-size:12px;opacity:.8">Sem os lábios. Na prática os lábios abaixam a afinação: o furo deve ficar um pouco mais perto dos furos de dedo. Faça testes.</p>
+</section>
+
+<section class="card"><h2>Forquilhas (cross-fingerings)</h2>
+ <div class="scroll"><table id="xTbl"></table></div>
+ <div class="row"><button id="addX" class="sec">+ Forquilha</button></div>
+ <p style="font-size:12px;opacity:.8">2s = soma dos 2s da última iteração (B31 = G53+G54…). Co usa E, C, D da "Linha"; cents = (Co − I<sub>ref</sub>)/F<sub>ref</sub>/0,00059 (D31). Fórmula "último furo" = C35, com Gp da 1ª iteração (G$13). Segundo a planilha, é só uma estimativa.</p>
+</section>
+
+<section class="card"><h2>Verificação contra a planilha</h2>
+ <button id="runTests">Executar testes</button><div id="testOut" style="margin-top:8px"></div>
+</section>
+</main>
+<script>
+/* ===================== COMPORTAMENTO TIPO EXCEL ===================== */
+const XL = (() => {
+  const E = code => ({err: code});
+  const isE = v => v != null && typeof v === "object" && "err" in v;
+  const val = v => (v == null ? 0 : v);                         // célula em branco = 0
+  const fin = r => isE(r) ? r : Number.isFinite(r) ? r : E("#NUM!");
+  const op = f => (...a) => { for (const x of a) if (isE(x)) return x; return fin(f(...a.map(val))); };
+  return {
+    E, isE, PI: Math.PI,
+    add: op((a, b) => a + b), sub: op((a, b) => a - b), mul: op((a, b) => a * b),
+    div: op((a, b) => b === 0 ? E("#DIV/0!") : a / b),
+    pow: op((a, b) => a === 0 && b < 0 ? E("#DIV/0!") : a < 0 && !Number.isInteger(b) ? E("#NUM!") : a ** b),
+    sqrt: op(a => a < 0 ? E("#NUM!") : Math.sqrt(a))           // RAIZ()
+  };
+})();
+
+/* ===================== NÚMEROS pt-BR ===================== */
+const BR = {
+  parse(s) {                                                    // "" -> null (branco); inválido -> #VALUE!
+    if (s == null) return null;
+    s = String(s).trim().replace(/\s/g, "");
+    if (s === "") return null;
+    let t = null;
+    if (s.includes(",")) { if (/^[+-]?(\d+|\d{1,3}(\.\d{3})+)?,\d*$/.test(s) && /\d/.test(s)) t = s.replace(/\./g, "").replace(",", "."); }
+    else if (/^[+-]?(\d+\.?\d*|\.\d+)$/.test(s)) t = s;
+    return t == null ? XL.E("#VALUE!") : Number(t);
+  },
+  fmt(v, d = 3) {
+    if (v == null) return "—";
+    if (XL.isE(v)) return v.err;
+    if (!Number.isFinite(v)) return "—";
+    return v.toLocaleString("pt-BR", {minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: false});
+  },
+  raw(v) { return v == null ? "" : XL.isE(v) ? v.err : String(v).replace(".", ","); }
+};
+
+/* ===================== FÓRMULAS DA PLANILHA (ordem de operações idêntica) ===================== */
+const F = {
+  // E8 = +$B$5+0,75*D8
+  Te: (t, D) => XL.add(t, XL.mul(0.75, D)),
+  // F8 = +$B$3/B8/$B$2
+  L: (c, f, ratio) => XL.div(XL.div(c, f), ratio),
+  // G8 = +F9-F8 ; G19 = +K9-K8 ; G30 = +K20-K19 ...
+  s2: (next, cur) => XL.sub(next, cur),
+  // H8 = +$B$3*$D8/$C8/2/PI()/RAIZ($E8*G8)
+  fc: (c, D, C, E, G) => XL.div(XL.div(XL.div(XL.div(XL.mul(c, D), C), 2), XL.PI), XL.sqrt(XL.mul(E, G))),
+  // I8 = +G8*0,5*(RAIZ(1+4*$E8/G8*($C8/$D8)^2)-1)
+  Co: (G, E, C, D) => XL.mul(XL.mul(G, 0.5),
+        XL.sub(XL.sqrt(XL.add(1, XL.mul(XL.div(XL.mul(4, E), G), XL.pow(XL.div(C, D), 2)))), 1)),
+  // I14 = +$E$14/(($D$14/$C$14)^2+$E$14*(1/G14+($C14-$C$13)/$C$14/G$13))   (último furo)
+  CoLast: (E, D, C, G, Cp, Gp) => XL.div(E, XL.add(XL.pow(XL.div(D, C), 2),
+        XL.mul(E, XL.add(XL.div(1, G), XL.div(XL.div(XL.sub(C, Cp), C), Gp))))),
+  // I15 = 0,6133*$C15/2
+  CoEnd: (k, C) => XL.div(XL.mul(k, C), 2),
+  // K8 = +$F8-I8-J8
+  K: (L, I, J) => XL.sub(XL.sub(L, I), J),
+  // E39 = +PI()*0,25*$C$39*$C$39/$B$39*($B$5+1,5*RAIZ($B$39/PI()))
+  embLe: (A, C, t) => XL.mul(XL.div(XL.mul(XL.mul(XL.mul(XL.PI, 0.25), C), C), A),
+        XL.add(t, XL.mul(1.5, XL.sqrt(XL.div(A, XL.PI))))),
+  // D31 = +(C31-I53)/$F$9/0,00059
+  cents: (Cx, I, L) => XL.div(XL.div(XL.sub(Cx, I), L), 0.00059),
+  // INFERIDA (não está na planilha): reproduz as constantes de J8:J14
+  ccStep: (t, C, D) => XL.mul(XL.mul(0.25, t), XL.pow(XL.div(D, C), 2))
+};
+</script>
+<script>
+/* ===================== MODELO ===================== */
+const Model = (() => {
+  const num = v => typeof v === "number" && Number.isFinite(v);
+  const DEFAULTS = {
+    key: 0,   // tonalidade: semitons em relação a F4 (0 = flauta em F da planilha)
+    ratio: 2, c: 34500, fcT: 1400, t: 0.225, endK: 0.6133, iters: 5, ccAuto: false,
+    rows: [
+      {name: "F5 (0XX XXXX)", f: 697.7, bore: 1.78, hole: 0.318, cc: 0.00179529888902916},
+      {name: "E5",  f: 654.1, bore: 1.78, hole: 0.476, cc: 0.00581780236081303},
+      {name: "D5",  f: 586.1, bore: 1.78, hole: 0.476, cc: 0.0098403058325969},
+      {name: "C5",  f: 523.3, bore: 1.78, hole: 0.476, cc: 0.0138628093043808},
+      {name: "Bb4", f: 465.2, bore: 1.78, hole: 0.476, cc: 0.0178853127761646},
+      {name: "A4",  f: 436.1, bore: 1.78, hole: 0.635, cc: 0.0250439437097589},
+      {name: "G4",  f: 390.7, bore: 1.78, hole: 0.476, cc: 0.0290664471815427},
+      {name: "F4 (tudo fechado)", f: 348.9, bore: 1.78, hole: null, cc: 0.0290664471815427}
+    ],
+    emb: {area: 0.748, bore: 1.78},
+    // from..to = linhas somadas em B; row = linha de E,C,D em C; ref = linha de I e F em D
+    cross: [
+      {name: "Eb",    from: 1, to: 2, row: 1, kind: "std",  ref: 1},
+      {name: "C#",    from: 2, to: 4, row: 2, kind: "std",  ref: 2},
+      {name: "B",     from: 3, to: 5, row: 3, kind: "std",  ref: 3},
+      {name: "(Bbb)", from: 4, to: 5, row: 4, kind: "std",  ref: 4},
+      {name: "Ab",    from: 5, to: 6, row: 6, kind: "last", ref: 5}
+    ]
+  };
+
+  function validate(p) {
+    const err = [], warn = [], n = p.rows.length;
+    if (!Number.isInteger(p.iters) || p.iters < 1 || p.iters > 50) err.push("Iterações: inteiro de 1 a 50 (planilha = 5).");
+    if (n < 3) err.push("São necessárias ao menos 3 linhas (2 furos + tudo fechado): o Co do último furo (I14) usa a linha anterior.");
+    p.rows.forEach((r, i) => {
+      if (i > 0 && num(r.f) && num(p.rows[i - 1].f) && r.f >= p.rows[i - 1].f)
+        warn.push(`Linha ${i + 1}: frequência não decresce — 2s ≤ 0 gera #NUM!/#DIV/0!, como na planilha.`);
+      if (!p.ccAuto && r.cc == null) warn.push(`${r.name || "Linha " + (i + 1)}: Cc em branco é tratado como 0.`);
+    });
+    return {err, warn};
+  }
+
+  function ccColumn(p) {
+    if (!p.ccAuto) return p.rows.map(r => r.cc);
+    const H = p.rows.length - 1, out = []; let cum = 0;
+    for (let i = 0; i < H; i++) { cum = XL.add(cum, F.ccStep(p.t, p.rows[i].bore, p.rows[i].hole)); out.push(cum); }
+    out.push(cum);                                              // J15 = J14
+    return out;
+  }
+
+  const centsOf = (f, f0) => num(f) && num(f0) && f > 0 && f0 > 0 ? 1200 * Math.log2(f / f0) : null;
+
+  /* EXTENSÃO: inverte K = F − I − J  =>  f = c / (B2·(K + I + J)) */
+  function predict(p, P, Pb, J) {
+    const R = p.rows, H = R.length - 1, {c, t, ratio} = p, out = [];
+    const S = i => F.s2(i < H - 1 ? P[i + 1] : Pb, P[i]);
+    for (let i = 0; i < H; i++) {
+      const r = R[i], E = F.Te(t, r.hole), s2 = S(i);
+      const I = i === H - 1 ? F.CoLast(E, r.hole, r.bore, s2, R[i - 1].bore, S(i - 1)) : F.Co(s2, E, r.bore, r.hole);
+      const f = XL.div(c, XL.mul(ratio, XL.add(XL.add(P[i], I), J[i])));
+      out.push({f, s2, fc: F.fc(c, r.hole, r.bore, E, s2), cents: centsOf(f, r.f)});
+    }
+    const f = XL.div(c, XL.mul(ratio, XL.add(XL.add(Pb, F.CoEnd(p.endK, R[H].bore)), J[H])));
+    out.push({f, cents: centsOf(f, R[H].f)});
+    return out;
+  }
+
+  function compute(p) {
+    const v = validate(p); if (v.err.length) return {errors: v.err, warnings: v.warn};
+    const R = p.rows, H = R.length - 1, {c, t, ratio} = p, J = ccColumn(p);
+    const E = R.map((r, i) => i < H ? F.Te(t, r.hole) : null);        // E15 em branco
+    const L = R.map(r => F.L(c, r.f, ratio));
+    const Iend = F.CoEnd(p.endK, R[H].bore), Kend = F.K(L[H], Iend, J[H]);
+
+    const iterations = []; let src = L;                             // 1ª iteração usa F; demais usam K anterior
+    for (let k = 0; k < p.iters; k++) {
+      const G = [], it = [];
+      for (let i = 0; i < H; i++) G.push(F.s2(src[i + 1], src[i]));
+      for (let i = 0; i < H; i++) {
+        const r = R[i];
+        const I = i === H - 1 ? F.CoLast(E[i], r.hole, r.bore, G[i], R[i - 1].bore, G[i - 1]) : F.Co(G[i], E[i], r.bore, r.hole);
+        it.push({s2: G[i], fc: F.fc(c, r.hole, r.bore, E[i], G[i]), Co: I, Cc: J[i], P: F.K(L[i], I, J[i])});
+      }
+      it.push({s2: null, fc: null, Co: Iend, Cc: J[H], P: Kend});    // G15/H15 em branco
+      iterations.push(it); src = it.map(x => x.P);
+    }
+
+    const last = iterations.at(-1), KH = last[H].P;
+    const pred = predict(p, last.slice(0, H).map(x => x.P), KH, J);
+    const results = R.map((r, i) => ({name: r.name, f: r.f, hole: i < H ? r.hole : null, L: L[i], Te: E[i], ...last[i],
+      dist: F.s2(KH, last[i].P),                                     // B19 = +K$59-K52
+      fPred: pred[i].f, cents: pred[i].cents}));
+
+    const Le = F.embLe(p.emb.area, p.emb.bore, t);
+    const emb = {Le, pos: XL.sub(KH, Le)};                           // E40 = +K59-E39
+
+    const cross = (p.cross || []).map(x => {
+      const ok = [x.from, x.to, x.row, x.ref].every(j => Number.isInteger(j) && j >= 0 && j < H) && x.from <= x.to && (x.kind !== "last" || x.row >= 1);
+      if (!ok) return {name: x.name, error: "Índices inválidos"};
+      let s2 = null; for (let i = x.from; i <= x.to; i++) s2 = s2 === null ? last[i].s2 : XL.add(s2, last[i].s2);
+      const r = R[x.row];
+      const co = x.kind === "last"
+        ? F.CoLast(E[x.row], r.hole, r.bore, s2, R[x.row - 1].bore, iterations[0][x.row - 1].s2)   // C35: G$13 = 1ª iteração
+        : F.Co(s2, E[x.row], r.bore, r.hole);
+      return {name: x.name, s2, Co: co, cents: F.cents(co, last[x.ref].Co, L[x.ref])};
+    });
+
+    const warnings = [...v.warn];
+    if (results.some(x => [x.dist, x.Co, x.P, x.fc].some(XL.isE)) || XL.isE(emb.pos)) warnings.push("Há células com erro (#DIV/0!, #NUM! ou #VALUE!), como ocorreria na planilha.");
+    return {results, iterations, emb, cross, J, warnings, errors: []};
+  }
+
+  /* EXTENSÃO: modelo direto. g = {x:[dist. dos furos ao fundo], e, cork, top} (cm) */
+  function forward(p, g) {
+    const v = validate(p); if (v.err.length) return {errors: v.err, rows: []};
+    const H = p.rows.length - 1, Le = F.embLe(p.emb.area, p.emb.bore, p.t);
+    if (!num(Le)) return {errors: ["Embocadura: " + BR.fmt(Le)], rows: []};
+    const Pb = g.e + Le, P = g.x.map(x => Pb - x), errors = [];
+    if (!(g.e > g.x[0])) errors.push("A embocadura deve ficar acima do primeiro furo.");
+    const rows = predict(p, P, Pb, ccColumn(p));
+    rows.forEach((r, i) => { if (i < H && !(num(r.s2) && r.s2 > 0)) errors.push(`${p.rows[i].name}: furo sobreposto/fora de ordem.`); });
+    return {rows, Le, errors};
+  }
+
+  const shift = (g, d) => ({x: g.x.map(v => v + d), e: g.e + d, cork: g.cork + d, top: g.top + d});
+
+  /* EXTENSÃO: move o furo i (ou o fundo, se i = última linha) para atingir fT */
+  function solve(p, g, i, fT) {
+    const H = p.rows.length - 1, Fq = G => { const f = forward(p, G).rows[i]?.f; return num(f) ? f : NaN; };
+    let set, lo, hi, inc;
+    if (i < H) {
+      lo = (i < H - 1 ? g.x[i + 1] : 0) + 0.3; hi = (i > 0 ? g.x[i - 1] : g.e) - 0.3; inc = true;
+      set = v => { const G = structuredClone(g); G.x[i] = v; return G; };
+    } else { lo = -(g.x[H - 1] - 0.3); hi = 100; inc = false; set = d => shift(g, d); }
+    if (!(hi > lo)) return {g, f: Fq(g), exact: false};
+    const fLo = Fq(set(lo)), fHi = Fq(set(hi)), fMin = Math.min(fLo, fHi), fMax = Math.max(fLo, fHi);
+    if (!num(fMin) || !num(fMax)) return {g, f: Fq(g), exact: false};
+    if (fT <= fMin) { const G = set(inc ? lo : hi); return {g: G, f: Fq(G), exact: false}; }
+    if (fT >= fMax) { const G = set(inc ? hi : lo); return {g: G, f: Fq(G), exact: false}; }
+    let a = lo, b = hi;
+    for (let k = 0; k < 60; k++) { const m = (a + b) / 2, fm = Fq(set(m)); if ((fm < fT) === inc) a = m; else b = m; }
+    const G = set((a + b) / 2); return {g: G, f: Fq(G), exact: true};
+  }
+  return {DEFAULTS, num, validate, compute, forward, solve, shift, ccColumn};
+})();
+
+/* ===================== TONALIDADE (transposição) ===================== */
+/* Premissa: a escala da planilha (flauta em F, F4 = 348,9 Hz, com a afinação própria da planilha)
+   é transposta multiplicando TODAS as frequências desejadas (coluna B) por 2^(n/12).
+   Isso preserva exatamente os intervalos da planilha. Os comprimentos de coluna de ar (F8 = c/f/B2),
+   as correções Co/Cc, as posições dos furos e a embocadura são recalculados pelo modelo existente.
+   Diâmetros de tubo/furos e Cc NÃO são escalados: são dados de construção definidos pelo usuário. */
+const Key = (() => {
+  const BASE_MIDI = 65, MIN = -12, MAX = 7;                     // F4; faixa F3 … C5
+  const SH = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  const FL = ["C","Db","D","Eb","E","F","Gb","G","Ab","A","Bb","B"];
+  const SOL = ["Dó","Dó♯/Ré♭","Ré","Ré♯/Mi♭","Mi","Fá","Fá♯/Sol♭","Sol","Sol♯/Lá♭","Lá","Lá♯/Si♭","Si"];
+  const LET = {C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11};
+  const ACC = {"": 0, "#": 1, "♯": 1, "##": 2, "♯♯": 2, "b": -1, "♭": -1, "bb": -2, "♭♭": -2};
+  const BLACK = [1, 3, 6, 8, 10];
+  const pc = n => ((n % 12) + 12) % 12;
+  // Grafia: teclas pretas acima de F com sustenido (F♯, G♯, A♯), abaixo com bemol (E♭, D♭…);
+  // tons naturais: G, D, A, E, B com sustenidos; F e C com bemóis.
+  const useSharps = k => { const p = pc(BASE_MIDI + k); return BLACK.includes(p) ? k > 0 : [7, 2, 9, 4, 11].includes(p); };
+  const nameOf = (midi, sharps, oct = true) => (sharps ? SH : FL)[pc(midi)] + (oct ? Math.floor(midi / 12) - 1 : "");
+  const pretty = s => String(s).replace(/([A-G])(#|b)/g, (m, L, a) => L + (a === "#" ? "♯" : "♭"));
+  const keyName = k => nameOf(BASE_MIDI + k, useSharps(k), false);
+  const lowNote = k => nameOf(BASE_MIDI + k, useSharps(k));
+  const label = k => { const p = pc(BASE_MIDI + k);
+    return `${pretty(keyName(k))} (${SOL[p]}) — grave ${pretty(lowNote(k))} · ${k === 0 ? "padrão" : (k > 0 ? "+" : "−") + Math.abs(k) + " st"}`; };
+  const ratio = d => 2 ** (d / 12);
+  const tf = (f, d) => Model.num(f) ? Number((f * ratio(d)).toPrecision(12)) : f;   // branco/erro: inalterado
+  // Transpõe nomes de nota dentro de textos ("Bb4", "F4 (tudo fechado)", "(Bbb)", "C#")
+  const RX = /\b([A-G])(##|bb|♯♯|♭♭|#|b|♯|♭)?(-?\d)?(?![A-Za-z])/g;
+  function transposeText(s, d, sharps) {
+    if (!d || s == null) return s;
+    return String(s).replace(RX, (m, L, a = "", o) => {
+      const v = LET[L] + ACC[a] + d;
+      return o === undefined ? (sharps ? SH : FL)[pc(v)] : nameOf((Number(o) + 1) * 12 + v, sharps);
+    });
+  }
+  function apply(p, k) {
+    const d = k - (p.key ?? 0); if (!d) return false;
+    const s = useSharps(k);
+    p.rows.forEach(r => { r.f = tf(r.f, d); r.name = transposeText(r.name, d, s); });
+    (p.cross || []).forEach(x => { x.name = transposeText(x.name, d, s); });
+    p.key = k; return true;
+  }
+  const range = () => { const a = []; for (let k = MAX; k >= MIN; k--) a.push(k); return a; };
+  return {MIN, MAX, range, label, keyName, lowNote, pretty, apply, transposeText, ratio};
+})();
+
+/* ===================== TESTES ===================== */
+const Tests = (() => {
+  const X = {
+    P: [19.27245694047606,22.66060073877486,25.83830213313469,28.65750623414247,33.334343697235745,36.61205059347393,39.84651381533392,48.86619715471012],
+    fc:[796.3430750948949,1093.54968707516,1146.2325297760228,879.3500705266698,1084.0222632581406,1290.5980652011638,641.234154270698],
+    Co:[5.449841210541746,3.7056958144674432,3.5836951314131937,4.292514006428936,3.7285964414068355,2.918053364673673,4.27594264508628,0.545837],
+    Cc:[0.00179529888902916,0.00581780236081303,0.0098403058325969,0.0138628093043808,0.0178853127761646,0.0250439437097589,0.0290664471815427,0.0290664471815427],
+    dist:[29.59374021423406,26.20559641593526,23.027895021575432,20.20869092056765,15.531853457474377,12.25414656123619,9.0196833393762],
+    it1P:[20.585255018039454,22.676742069827437,25.543137312680827,28.86492543612779,33.645205035037165,36.29579667461638,40.91653129443321],
+    it1fc:[1122.380510650555,1100.331672274281,1024.1216359415048,948.5872637928926,1223.5917411342743,1091.0603799647909,836.862648541783],
+    Te:[0.4635,0.582,0.582,0.582,0.582,0.70125,0.582],
+    embLe: 3.1835128131001675, embPos: 45.682684341609956,
+    xS2:[5.91736921560749,10.762836114794254,11.228226389581845,6.437451505289005,12.294371271789203],
+    xCo:[4.585375766173725,5.414597559987383,5.471922153663952,4.702887938147215]
+  };
+  function run() {
+    const D = structuredClone(Model.DEFAULTS), r = Model.compute(D), out = [];
+    const chk = (label, got, exp, tol = 1e-6) => out.push({label, got, exp,
+      ok: Model.num(got) && Math.abs(got - exp) <= tol * Math.max(1, Math.abs(exp))});
+    X.P.forEach((e, i) => chk(`K 5ª it. [${i}]`, r.results[i].P, e));
+    X.fc.forEach((e, i) => chk(`fc 5ª it. [${i}]`, r.results[i].fc, e));
+    X.Co.forEach((e, i) => chk(`Co 5ª it. [${i}]`, r.results[i].Co, e));
+    X.Cc.forEach((e, i) => chk(`Cc (J) [${i}]`, r.results[i].Cc, e, 1e-15));
+    X.dist.forEach((e, i) => chk(`Dist. do fundo [${i}]`, r.results[i].dist, e));
+    X.it1P.forEach((e, i) => chk(`K 1ª it. [${i}]`, r.iterations[0][i].P, e));
+    X.it1fc.forEach((e, i) => chk(`fc 1ª it. [${i}]`, r.iterations[0][i].fc, e));
+    X.Te.forEach((e, i) => chk(`Te [${i}]`, r.results[i].Te, e));
+    chk("Embocadura E39", r.emb.Le, X.embLe); chk("Embocadura E40", r.emb.pos, X.embPos);
+    X.xS2.forEach((e, i) => chk(`Forquilha ${r.cross[i].name} 2s`, r.cross[i].s2, e));
+    X.xCo.forEach((e, i) => chk(`Forquilha ${r.cross[i].name} Co`, r.cross[i].Co, e));
+    const A = Model.ccColumn({...D, ccAuto: true});
+    X.Cc.forEach((e, i) => chk(`Cc inferido ≈ constante J [${i}]`, A[i], e, 1e-12));
+    const g = {x: r.results.slice(0, -1).map(x => x.dist), e: r.emb.pos, cork: r.emb.pos + 1.6, top: r.emb.pos + 2.4};
+    const fw = Model.forward(D, g);
+    r.results.forEach((x, i) => chk(`Modelo direto f [${i}]`, fw.rows[i].f, x.fPred, 1e-9));
+    // Tonalidade: F8 escala por 2^(−n/12); ida e volta restaura as frequências da planilha
+    const T = structuredClone(Model.DEFAULTS); Key.apply(T, 2);
+    chk("Tom G: L(F15) = L_F · 2^(−2/12)", Model.compute(T).results.at(-1).L, r.results.at(-1).L * Key.ratio(-2), 1e-9);
+    Key.apply(T, 0);
+    T.rows.forEach((x, i) => chk(`Tom G→F: f [${i}] restaurada`, x.f, Model.DEFAULTS.rows[i].f, 1e-9));
+    return out;
+  }
+  return {run};
+})();
+</script>
+<script>
+/* ===================== UI ===================== */
+const $ = id => document.getElementById(id);
+const fmt = BR.fmt, num = Model.num;
+let state = structuredClone(Model.DEFAULTS); state.geom = null;
+let locked = false, sel = null;
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const centsCls = c => !num(c) ? "" : Math.abs(c) < 5 ? "cg" : Math.abs(c) < 15 ? "cw" : "cb";
+const cellCls = v => XL.isE(v) ? "xe" : "";
+
+function resetGeom() { state.geom = null; locked = false; sel = null; if ($("lock")) $("lock").checked = false; }
+function setLocked() { locked = true; $("lock").checked = true; }
+
+function bindScalar(id, key, obj = state, int = false) {
+  const el = $(id); el.value = BR.raw(obj[key]); el.classList.remove("bad");
+  el.oninput = () => {
+    let v = BR.parse(el.value);
+    if (int) v = num(v) && Number.isInteger(v) ? v : NaN;
+    obj[key] = v; el.classList.toggle("bad", int ? !num(v) : XL.isE(v)); recalc();
+  };
+}
+
+/* ---- seletor de tonalidade ---- */
+function renderKeySelect() {
+  const s = $("keySel"), grp = (t, ks) => `<optgroup label="${t}">${ks.map(k => `<option value="${k}" ${k === state.key ? "selected" : ""}>${Key.label(k)}</option>`).join("")}</optgroup>`;
+  const all = Key.range();
+  s.innerHTML = grp("Acima de F (flauta mais curta)", all.filter(k => k > 0)) + grp("Padrão da planilha", [0]) + grp("Abaixo de F (flauta mais longa)", all.filter(k => k < 0));
+}
+function changeKey(k) {
+  if (!Key.apply(state, k)) return;
+  if (locked) note(`⚠ Tom alterado para ${Key.pretty(Key.keyName(k))}, mas a geometria está travada: o desenho mantém as posições manuais. Use ↺ para recalcular.`, "w");
+  else { resetGeom(); $("geoMsg").innerHTML = ""; }
+  renderInputs(); renderCross(); recalc();
+}
+
+function renderInputs() {
+  const tb = $("inTbl").querySelector("tbody"), n = state.rows.length, J = Model.ccColumn(state); tb.innerHTML = "";
+  state.rows.forEach((r, i) => {
+    const tr = document.createElement("tr"), last = i === n - 1;
+    tr.innerHTML = `<td><input class="name"></td><td><input data-k="f"></td><td><input data-k="bore"></td>
+      <td>${last ? "<i>em branco (D15)</i>" : `<input data-k="hole">`}</td>
+      <td><input data-k="cc" ${state.ccAuto ? "disabled" : ""}></td>
+      <td><button class="sm sec" title="Remover">✕</button></td>`;
+    const nm = tr.querySelector("input.name"); nm.value = r.name ?? "";
+    nm.oninput = e => { r.name = e.target.value; recalc(); };
+    tr.querySelectorAll("input[data-k]").forEach(el => {
+      const k = el.dataset.k;
+      el.value = k === "cc" && state.ccAuto ? fmt(J[i], 12) : BR.raw(r[k]);
+      el.classList.toggle("bad", XL.isE(r[k]));
+      el.oninput = () => { r[k] = BR.parse(el.value); el.classList.toggle("bad", XL.isE(r[k])); recalc(); };
+    });
+    tr.querySelector("button").onclick = () => { state.rows.splice(i, 1); fixLastRow(); resetGeom(); renderInputs(); renderCross(); recalc(); };
+    tb.appendChild(tr);
+  });
+}
+function refreshCc() {
+  if (!state.ccAuto) return;
+  const J = Model.ccColumn(state);
+  $("inTbl").querySelectorAll('input[data-k="cc"]').forEach((el, i) => el.value = fmt(J[i], 12));
+}
+function fixLastRow() { state.rows.forEach((r, i) => { if (i === state.rows.length - 1) r.hole = null; else if (r.hole == null) r.hole = 0.476; }); }
+
+function renderCross() {
+  const t = $("xTbl"), H = state.rows.length - 1;
+  const opts = s => state.rows.slice(0, H).map((r, i) => `<option value="${i}" ${i === s ? "selected" : ""}>${i + 1}. ${(r.name || "").replace(/</g, "&lt;")}</option>`).join("");
+  t.innerHTML = `<tr><th>Nome</th><th>De (2s)</th><th>Até (2s)</th><th>Linha (E,C,D)</th><th>Fórmula Co</th><th>Ref. (I, F)</th>
+    <th>2s (cm)</th><th>Co (cm)</th><th>Cents abaixados</th><th></th></tr>`;
+  state.cross.forEach((x, i) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td><input class="name"></td><td><select data-k="from">${opts(x.from)}</select></td>
+      <td><select data-k="to">${opts(x.to)}</select></td><td><select data-k="row">${opts(x.row)}</select></td>
+      <td><select data-k="kind"><option value="std" ${x.kind === "std" ? "selected" : ""}>padrão (C31)</option>
+      <option value="last" ${x.kind === "last" ? "selected" : ""}>último furo (C35)</option></select></td>
+      <td><select data-k="ref">${opts(x.ref)}</select></td>
+      <td class="o1"></td><td class="o2"></td><td class="o3"></td><td><button class="sm sec">✕</button></td>`;
+    const nm = tr.querySelector("input"); nm.value = x.name; nm.oninput = e => { x.name = e.target.value; recalc(); };
+    tr.querySelectorAll("select").forEach(s => s.onchange = e => { const k = s.dataset.k; x[k] = k === "kind" ? e.target.value : +e.target.value; recalc(); });
+    tr.querySelector("button").onclick = () => { state.cross.splice(i, 1); renderCross(); recalc(); };
+    t.appendChild(tr);
+  });
+}
+
+let audio, voice = null;
+function play(f) {
+  if (!num(f) || !(f > 0)) return;
+  audio ??= new AudioContext(); if (audio.state === "suspended") audio.resume();
+  if (voice) { try { voice.g.gain.cancelScheduledValues(audio.currentTime); voice.g.gain.setTargetAtTime(0, audio.currentTime, 0.02); voice.o.stop(audio.currentTime + 0.1); voice.n.stop(audio.currentTime + 0.1); } catch (_) {} }
+  const o = audio.createOscillator(), g = audio.createGain(), n = audio.createOscillator(), ng = audio.createGain();
+  o.type = "sine"; o.frequency.value = f; n.type = "triangle"; n.frequency.value = 2 * f; ng.gain.value = 0.15;
+  const T = audio.currentTime; g.gain.setValueAtTime(0, T); g.gain.linearRampToValueAtTime(0.3, T + 0.06);
+  g.gain.setValueAtTime(0.3, T + 0.8); g.gain.linearRampToValueAtTime(0, T + 1);
+  o.connect(g); n.connect(ng).connect(g); g.connect(audio.destination);
+  o.start(); n.start(); o.stop(T + 1); n.stop(T + 1); voice = {o, n, g};
+}
+
+/* ===================== DESENHO INTERATIVO ===================== */
+const W = 1000, VH = 240, X0 = 40, YC = 95, YG = 196;
+let view = null, drag = null;
+const svg = $("flute");
+const px = d => X0 + (view.off - d) * view.k;
+const mkView = g => ({k: (W - 2 * X0) / (g.top + 0.5), off: g.top + 0.25});
+const geomFrom = r => { const cork = r.emb.pos + Math.max(0.8, 0.9 * state.emb.bore);
+  return {x: r.results.slice(0, -1).map(x => x.dist), e: r.emb.pos, cork, top: cork + 0.8}; };
+const embD = () => 2 * Math.sqrt(state.emb.area / Math.PI);
+const esc = s => String(s ?? "").replace(/[<&>"]/g, ch => ({"<": "&lt;", "&": "&amp;", ">": "&gt;", '"': "&quot;"}[ch]));
+
+function drawFlute(g, fw) {
+  if (!drag) view = mkView(g);
+  const k = view.k, bore = state.rows[0].bore, th = Math.min(70, bore * k), y0 = YC - th / 2;
+  const L = px(g.top), R = px(0), S = K => sel === K ? ' stroke="#1e64c8" stroke-width="3"' : "";
+  let s = `<defs><linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ead39f"/><stop offset=".5" stop-color="#d9c08f"/><stop offset="1" stop-color="#b8975a"/></linearGradient></defs>`;
+  s += `<line x1="${L}" y1="${YG - 18}" x2="${R}" y2="${YG - 18}" stroke="#bbb"/>`;
+  for (let c = 0; c <= g.top; c++) { const xx = px(c), big = c % 5 === 0;
+    s += `<line x1="${xx}" y1="${YG - 18}" x2="${xx}" y2="${YG - (big ? 26 : 22)}" stroke="#aaa"/>` + (big ? `<text x="${xx}" y="${YG - 29}" font-size="9" fill="#999" text-anchor="middle">${c}</text>` : ""); }
+  s += `<rect x="${L}" y="${y0}" width="${R - L}" height="${th}" rx="4" fill="url(#wood)" stroke="#7a5c2e"/>`;
+  s += `<rect x="${L}" y="${y0 + 2}" width="${px(g.cork) - L}" height="${th - 4}" fill="#8a6a3a" opacity=".55"/>`;
+  s += `<rect data-k="cork" class="hdl" x="${px(g.cork) - 4}" y="${y0 - 6}" width="8" height="${th + 12}" fill="#5a3e1a"${S("cork")}><title>Rolha: ${fmt(g.cork * 10, 1)} mm do fundo</title></rect>`;
+  s += `<rect data-k="top" class="hdl" x="${L - 6}" y="${y0 - 4}" width="10" height="${th + 8}" rx="3" fill="#7a5c2e"${S("top")}><title>Extremo superior</title></rect>`;
+  s += `<rect data-k="end" class="hdl" x="${R - 4}" y="${y0 - 4}" width="10" height="${th + 8}" rx="3" fill="#7a5c2e"${S("end")}><title>Fundo: arraste para mudar o comprimento</title></rect>`;
+  const guide = (K, xx, lbl, col) => `<line x1="${xx}" y1="${YC}" x2="${xx}" y2="${YG}" stroke="${col}" stroke-dasharray="3 3"/>
+    <circle data-k="${K}" class="hdl" cx="${xx}" cy="${YG}" r="9" fill="${col}" opacity=".85"${S(String(K))}/>
+    <text x="${xx}" y="${YG + 22}" font-size="10" text-anchor="middle">${lbl}</text>`;
+  const ex = px(g.e), er = Math.max(3, embD() / 2 * k);
+  s += guide("e", ex, fmt(g.e * 10, 1), "#8b1e1e");
+  s += `<ellipse data-k="e" cx="${ex}" cy="${YC}" rx="${er}" ry="${er * 0.8}" fill="#8b1e1e"${S("e")}><title>Embocadura</title></ellipse>
+    <rect data-k="re" class="hdl" x="${ex - 4}" y="${y0 - 16}" width="8" height="8" fill="#8b1e1e"><title>Redimensionar embocadura</title></rect>
+    <text x="${ex}" y="${y0 - 22}" font-size="11" text-anchor="middle" fill="#8b1e1e">embocadura</text>`;
+  g.x.forEach((d, i) => { const r = state.rows[i], cx = px(d), rad = Math.max(2.5, r.hole / 2 * k), f = fw?.rows[i];
+    s += guide(i, cx, fmt(d * 10, 1), "#7a5c2e");
+    s += `<circle data-k="${i}" cx="${cx}" cy="${YC}" r="${rad}" fill="#3a2a14"${S(String(i))}><title>${esc(r.name)}: ${fmt(d * 10, 1)} mm, Ø ${fmt(r.hole * 10, 1)} mm</title></circle>
+      <rect data-k="r${i}" class="hdl" x="${cx - 4}" y="${y0 - 16}" width="8" height="8" fill="#7a5c2e"><title>Redimensionar (arraste vertical)</title></rect>
+      <text x="${cx}" y="${y0 - 36}" font-size="11" font-weight="600" text-anchor="middle">${esc((r.name || "").split(" ")[0])}</text>
+      <text x="${cx}" y="${y0 - 22}" font-size="10" text-anchor="middle" class="${centsCls(f?.cents)}" fill="currentColor">${fmt(f?.f, 1)}</text>`; });
+  const fb = fw?.rows.at(-1);
+  s += `<text x="${R}" y="${YG + 22}" font-size="10" text-anchor="end">fundo 0 · ${esc((state.rows.at(-1).name || "").split(" ")[0])} ${fmt(fb?.f, 1)} Hz</text>
+    <text x="${L}" y="16" font-size="11">Flauta em ${esc(Key.pretty(Key.keyName(state.key)))} · Comprimento total: <tspan font-weight="700">${fmt(g.top * 10, 1)} mm</tspan> · embocadura→fundo ${fmt(g.e * 10, 1)} mm · posições em mm do fundo</text>`;
+  svg.setAttribute("viewBox", `0 0 ${W} ${VH}`); svg.innerHTML = s;
+}
+</script>
+<script>
+function pt(e) { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); }
+
+svg.addEventListener("pointerdown", e => {
+  const t = e.target.closest("[data-k]"); if (!t || !state.geom) return;
+  e.preventDefault(); svg.setPointerCapture(e.pointerId);
+  const K = t.dataset.k, i = /^r\d+$/.test(K) ? +K.slice(1) : null;
+  drag = {K, start: structuredClone(state.geom), off0: view.off, p0: pt(e), moved: false,
+          h0: i != null ? state.rows[i].hole : K === "re" ? embD() : null};
+});
+svg.addEventListener("pointermove", e => {
+  if (!drag) return; const p = pt(e);
+  if (!drag.moved && Math.hypot(p.x - drag.p0.x, p.y - drag.p0.y) < 3) return;
+  drag.moved = true; applyDrag(p); setLocked(); $("geoMsg").innerHTML = ""; recalc();
+});
+const endDrag = () => { if (!drag) return; const d = drag; drag = null;
+  if (!d.moved) sel = /^r\d+$/.test(d.K) ? d.K.slice(1) : d.K === "re" ? "e" : d.K;
+  recalc(); };
+svg.addEventListener("pointerup", endDrag); svg.addEventListener("pointercancel", endDrag);
+
+function applyDrag(p) {
+  let g = structuredClone(drag.start); const k = view.k, K = drag.K, H = g.x.length;
+  const d = drag.off0 - (p.x - X0) / k;
+  if (/^\d+$/.test(K)) { const i = +K;
+    g.x[i] = clamp(d, (i < H - 1 ? g.x[i + 1] : 0) + 0.3, (i > 0 ? g.x[i - 1] : g.e) - 0.3); sel = K; }
+  else if (K === "e") { g.e = clamp(d, g.x[0] + 0.5, g.cork - 0.3); sel = "e"; }
+  else if (K === "cork") g.cork = clamp(d, g.e + 0.3, g.top - 0.1);
+  else if (K === "top") g.top = clamp(d, g.cork + 0.1, 300);
+  else if (K === "end") { const delta = clamp(-d, -(g.x[H - 1] - 0.3), 100); g = Model.shift(g, delta); view.off = drag.off0 + delta; }
+  else if (K === "re") { const D = clamp(drag.h0 + (drag.p0.y - p.y) / k * 0.5, 0.2, 0.95 * state.emb.bore);
+    state.emb.area = +(Math.PI * (D / 2) ** 2).toFixed(4); $("embA").value = BR.raw(state.emb.area); }
+  else if (/^r\d+$/.test(K)) { const i = +K.slice(1), r = state.rows[i];
+    r.hole = +clamp(drag.h0 + (drag.p0.y - p.y) / k * 0.5, 0.1, 0.9 * r.bore).toFixed(3); sel = String(i); renderInputs(); }
+  state.geom = g;
+}
+
+/* ---- painel de edição numérica (mm) ---- */
+const note = (t, c) => $("geoMsg").innerHTML = `<div class="${c}">${t}</div>`;
+function renderPanel(fw) {
+  const P = $("selPanel"), g = state.geom;
+  if (sel == null || !g) { P.innerHTML = `<i style="opacity:.7">Clique num furo, na embocadura, na rolha ou nas extremidades para editar em milímetros.</i>`; return; }
+  const H = g.x.length, inp = (id, lbl, v) => `<div><label>${lbl}</label><input id="${id}" value="${fmt(v, 2)}"></div>`;
+  let h = "";
+  if (/^\d+$/.test(sel)) { const i = +sel, r = state.rows[i], f = fw?.rows[i];
+    h = `<b>${esc(r.name)}</b>` + inp("pPos", "Posição do fundo (mm)", g.x[i] * 10) + inp("pDia", "Diâmetro (mm)", r.hole * 10) +
+      inp("pF", "f sonora alvo (Hz)", f?.f) + `<button id="pPlay">▶ ${fmt(f?.f, 1)} Hz</button>`;
+  } else if (sel === "e") h = `<b>Embocadura</b>` + inp("pPos", "Posição do fundo (mm)", g.e * 10) + inp("pDia", "Diâm. equivalente (mm)", embD() * 10);
+  else if (sel === "cork") h = `<b>Rolha</b>` + inp("pPos", "Posição do fundo (mm)", g.cork * 10);
+  else if (sel === "top") h = `<b>Extremo superior</b>` + inp("pPos", "Comprimento total (mm) — move só o topo", g.top * 10);
+  else if (sel === "end") { const f = fw?.rows.at(-1);
+    h = `<b>Fundo</b>` + inp("pPos", "Comprimento total (mm) — move o fundo", g.top * 10) + inp("pF", "f tudo fechado alvo (Hz)", f?.f) + `<button id="pPlay">▶ ${fmt(f?.f, 1)} Hz</button>`; }
+  P.innerHTML = h + `<button class="sec" id="pClose">✕</button>`;
+  const on = (id, fn) => { const el = $(id); el && (el.onchange = () => { const v = BR.parse(el.value); if (num(v)) fn(v); else el.classList.add("bad"); }); };
+  const G = () => structuredClone(state.geom), commit = ng => { state.geom = ng; setLocked(); recalc(); };
+  on("pPos", v => { const ng = G(), c = v / 10;
+    if (/^\d+$/.test(sel)) { const i = +sel; ng.x[i] = clamp(c, (i < H - 1 ? ng.x[i + 1] : 0) + 0.3, (i > 0 ? ng.x[i - 1] : ng.e) - 0.3); }
+    else if (sel === "e") ng.e = clamp(c, ng.x[0] + 0.5, ng.cork - 0.3);
+    else if (sel === "cork") ng.cork = clamp(c, ng.e + 0.3, ng.top - 0.1);
+    else if (sel === "top") ng.top = clamp(c, ng.cork + 0.1, 300);
+    else if (sel === "end") return commit(Model.shift(ng, clamp(c - ng.top, -(ng.x[H - 1] - 0.3), 100)));
+    const got = /^\d+$/.test(sel) ? ng.x[+sel] : ng[sel];
+    if (Math.abs(c - got) > 1e-9) note("⚠ Valor limitado ao intervalo válido.", "w");
+    commit(ng); });
+  on("pDia", v => { const c = v / 10;
+    if (sel === "e") { const D = clamp(c, 0.2, 0.95 * state.emb.bore); state.emb.area = +(Math.PI * (D / 2) ** 2).toFixed(4); $("embA").value = BR.raw(state.emb.area); }
+    else { const r = state.rows[+sel]; r.hole = +clamp(c, 0.1, 0.9 * r.bore).toFixed(3); if (r.hole !== +c.toFixed(3)) note("⚠ Diâmetro limitado a 0,1 cm … 90% do tubo.", "w"); renderInputs(); }
+    setLocked(); recalc(); });
+  on("pF", v => solveTo(sel === "end" ? H : +sel, v));
+  $("pPlay") && ($("pPlay").onclick = () => play(fw?.rows[sel === "end" ? H : +sel]?.f));
+  $("pClose").onclick = () => { sel = null; recalc(); };
+}
+
+function solveTo(i, fT) {
+  if (!num(fT) || !(fT > 0) || !state.geom) return;
+  const s = Model.solve(state, state.geom, i, fT); state.geom = s.g; setLocked();
+  const nm = esc(state.rows[i].name);
+  s.exact ? note(`✔ ${nm}: ajustado para ${fmt(s.f, 2)} Hz.`, "okm")
+          : note(`⚠ ${nm}: ${fmt(fT, 1)} Hz não é alcançável sem sobrepor furos/extremos. Mais próximo: ${fmt(s.f, 2)} Hz (${fmt(num(s.f) ? 1200 * Math.log2(s.f / fT) : null, 1)} cents).`, "w");
+  recalc(); play(s.f);
+}
+
+/* ---- informação da tonalidade ---- */
+function renderKeyInfo(r) {
+  const k = state.key, kn = esc(Key.pretty(Key.keyName(k)));
+  $("keyHdr").textContent = `Flauta em ${Key.pretty(Key.keyName(k))}`;
+  const H = state.rows.length - 1, low = state.rows[H];
+  const res = r && !r.errors.length ? r.results[H] : null;
+  $("keyInfo").innerHTML = `Flauta em <b>${kn}</b> · nota grave <b>${esc(Key.pretty(Key.lowNote(k)))}</b> = <b>${fmt(low?.f, 2)} Hz</b>` +
+    (res ? ` · coluna de ar nominal L (F15) = <b>${fmt(res.L, 2)} cm</b> · efetiva K (fundo) = <b>${fmt(res.P, 2)} cm</b> · embocadura a <b>${fmt(r.emb.pos, 2)} cm</b> do fundo` : "") +
+    `<br><span style="opacity:.75">Faixa: F3 (−12 st) … C5 (+7 st). Frequências da escala × 2<sup>n/12</sup> em relação ao F da planilha; diâmetros de tubo/furos e Cc não mudam — confira fc.</span>`;
+}
+
+/* ===================== RECÁLCULO ===================== */
+function recalc() {
+  refreshCc();
+  const r = Model.compute(state), m = $("msgs");
+  renderKeyInfo(r);
+  const msgs = [...(r.errors || []).map(e => `<div class="e">⛔ ${e}</div>`), ...(r.warnings || []).map(w => `<div class="w">⚠ ${w}</div>`)];
+  if (r.errors.length) { m.innerHTML = msgs.join(""); $("outTbl").innerHTML = ""; $("embOut").textContent = ""; $("iterDetail").innerHTML = ""; svg.innerHTML = ""; return; }
+  const H = r.results.length - 1;
+  const geomOK = r.results.every(x => num(x.dist)) && num(r.emb.pos) && num(state.emb.bore) && num(state.emb.area) && state.emb.area > 0 &&
+    state.rows.every((x, i) => num(x.bore) && (i === H || num(x.hole)));
+  if (!geomOK) { msgs.push(`<div class="w">⚠ Desenho desativado enquanto houver células com erro ou em branco.</div>`); state.geom = null; locked = false; $("lock").checked = false; }
+  else if (!locked || !state.geom || state.geom.x.length !== H) { if (state.geom && state.geom.x.length !== H) locked = false; state.geom = geomFrom(r); }
+  const fw = geomOK && state.geom ? Model.forward(state, state.geom) : null;
+  fw?.errors.forEach(e => msgs.push(`<div class="e">⛔ Desenho: ${e}</div>`));
+  m.innerHTML = msgs.join("");
+
+  const fcCls = v => XL.isE(v) ? "xe" : num(v) && num(state.fcT) ? (v >= state.fcT ? "cg" : "cw") : "";
+  const pv = v => num(v) ? v : 0;
+  $("outTbl").innerHTML = `<tr><th>Nota</th><th>f desejada (Hz)</th><th>Furo 2b (cm)</th><th>Dist. do fundo (cm) <span class="cell">B19</span></th>
+    <th>L (cm) <span class="cell">F</span></th><th>Te (cm) <span class="cell">E</span></th><th>2s (cm)</th><th>fc (Hz)</th><th>Co (cm)</th><th>Cc (cm)</th><th>L−Co−Cc (cm)</th>
+    <th>f prevista (Hz) <span class="tag">extensão</span></th><th>Desvio (cents)</th><th></th>
+    <th>Pos. desenho (mm)</th><th>f sonora (Hz) ✎</th><th>Desvio sonora (cents)</th><th></th></tr>` +
+    r.results.map((x, i) => { const w = fw?.rows[i];
+      const pos = state.geom ? (i < H ? state.geom.x[i] * 10 : 0) : null;
+      return `<tr><td>${esc(x.name)}</td><td class="${cellCls(x.f)}">${fmt(x.f, 1)}</td><td class="${cellCls(x.hole)}">${fmt(x.hole)}</td>
+      <td class="${cellCls(x.dist)}"><b>${fmt(x.dist)}</b></td><td class="${cellCls(x.L)}">${fmt(x.L)}</td><td class="${cellCls(x.Te)}">${fmt(x.Te, 4)}</td>
+      <td class="${cellCls(x.s2)}">${fmt(x.s2)}</td><td class="${fcCls(x.fc)}">${fmt(x.fc, 1)}</td><td class="${cellCls(x.Co)}">${fmt(x.Co, 4)}</td>
+      <td class="${cellCls(x.Cc)}">${fmt(x.Cc, 5)}</td><td class="${cellCls(x.P)}">${fmt(x.P)}</td><td class="${cellCls(x.fPred)}">${fmt(x.fPred, 1)}</td>
+      <td class="${centsCls(x.cents)}">${fmt(x.cents, 1)}</td><td><button class="sm sec" onclick="play(${pv(x.fPred)})">▶</button></td>
+      <td>${fmt(pos, 1)}</td><td>${w ? `<input class="fs" data-i="${i}" value="${fmt(w.f, 2)}">` : "—"}</td>
+      <td class="${centsCls(w?.cents)}"><b>${fmt(w?.cents, 1)}</b></td>
+      <td><button class="sm" onclick="play(${pv(w?.f)})">▶</button></td></tr>`; }).join("");
+  $("outTbl").querySelectorAll("input.fs").forEach(el => {
+    el.onchange = () => solveTo(+el.dataset.i, BR.parse(el.value));
+    el.onkeydown = e => e.key === "Enter" && el.blur(); });
+
+  $("iterDetail").innerHTML = r.iterations.map((it, k) => `<h4>Iteração ${k + 1}</h4><table><tr><th>Nota</th><th>2s</th><th>fc</th><th>Co</th><th>Cc</th><th>L−Co−Cc</th></tr>` +
+    it.map((x, i) => `<tr><td>${esc(r.results[i].name)}</td><td>${fmt(x.s2, 6)}</td><td>${fmt(x.fc, 4)}</td><td>${fmt(x.Co, 6)}</td><td>${fmt(x.Cc, 6)}</td><td>${fmt(x.P, 6)}</td></tr>`).join("") + "</table>").join("");
+  $("embOut").innerHTML = `Comprimento equivalente (E39): <b>${fmt(r.emb.Le, 4)} cm</b> — posição sem lábios (E40): <b>${fmt(r.emb.pos, 3)} cm</b> a partir do fundo` +
+    (state.geom ? ` · no desenho: <b>${fmt(state.geom.e, 3)} cm</b>.` : ".");
+  const rows = $("xTbl").querySelectorAll("tr");
+  r.cross.forEach((x, i) => { const tr = rows[i + 1]; if (!tr) return;
+    tr.querySelector(".o1").textContent = x.error || fmt(x.s2, 4);
+    tr.querySelector(".o2").textContent = x.error ? "" : fmt(x.Co, 4);
+    tr.querySelector(".o3").textContent = x.error ? "" : fmt(x.cents, 1); });
+  if (state.geom && fw) { drawFlute(state.geom, fw); if (!drag || !drag.moved) renderPanel(fw); }
+  else { svg.innerHTML = ""; $("selPanel").innerHTML = ""; }
+}
+
+function init() {
+  bindScalar("ratio", "ratio"); bindScalar("c", "c"); bindScalar("fcT", "fcT"); bindScalar("t", "t");
+  bindScalar("endK", "endK"); bindScalar("iters", "iters", state, true);
+  bindScalar("embA", "area", state.emb); bindScalar("embBore", "bore", state.emb);
+  $("ccAuto").checked = state.ccAuto;
+  renderKeySelect();
+  renderInputs(); renderCross(); recalc();
+}
+$("keySel").onchange = e => changeKey(+e.target.value);
+$("ccAuto").onchange = e => { state.ccAuto = e.target.checked; renderInputs(); recalc(); };
+$("lock").onchange = e => { locked = e.target.checked; recalc(); };
+$("regen").onclick = () => { resetGeom(); $("geoMsg").innerHTML = ""; recalc(); };
+$("addRow").onclick = () => { const last = state.rows.at(-1);
+  state.rows.splice(state.rows.length - 1, 0, {name: "Nova", f: num(last.f) ? +(last.f * 1.06).toFixed(1) : null, bore: last.bore, hole: 0.476, cc: null});
+  resetGeom(); renderInputs(); renderCross(); recalc(); };
+$("addX").onclick = () => { state.cross.push({name: "Nova", from: 0, to: 1, row: 0, kind: "std", ref: 0}); renderCross(); recalc(); };
+$("reset").onclick = () => { state = structuredClone(Model.DEFAULTS); resetGeom(); $("geoMsg").innerHTML = ""; init(); };
+$("runTests").onclick = () => {
+  const res = Tests.run(), ok = res.filter(x => x.ok).length;
+  $("testOut").innerHTML = `<p><b class="${ok === res.length ? "pass" : "fail"}">${ok}/${res.length} aprovados</b></p>
+    <details><summary>Ver todos</summary><table><tr><th>Teste</th><th>JS</th><th>Esperado</th><th></th></tr>${res.map(x =>
+    `<tr><td>${x.label}</td><td>${num(x.got) ? x.got.toFixed(9) : fmt(x.got)}</td><td>${x.exp.toFixed(9)}</td><td class="${x.ok ? "pass" : "fail"}">${x.ok ? "✔" : "✘"}</td></tr>`).join("")}</table></details>
+    <p style="font-size:12px">Sem valor de referência: Co da forquilha Ab (C35) e "Cents lowered" (D31:D35).</p>`;
+};
+init();
+</script>
+</body>
+</html>
