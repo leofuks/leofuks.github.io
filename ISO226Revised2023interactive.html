@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14202e">
+<title>ISO 226:2023 Equal-Loudness Lab</title>
+<style>
+:root{--bg:#eef1f5;--card:#fff;--ink:#17212b;--mut:#5f6b78;--bd:#dde2e8;--acc:#1f6feb;--red:#c62828;--ok:#1b7f3b;--warn:#b26a00;--r:10px}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(90deg,#14202e,#1e3350);color:#fff;padding:14px 22px 0}
+header h1{margin:0;font-size:19px;font-weight:650}
+header p{margin:2px 0 10px;color:#aebccc;font-size:12.5px}
+header p.credit{margin:0 0 8px;color:#fff;font-weight:600;font-size:13px}
+footer{text-align:center;color:var(--mut);font-size:12.5px;padding:10px 0 18px}
+.tabs{display:flex;gap:4px}
+.tab{background:transparent;color:#c9d5e3;border:0;border-radius:8px 8px 0 0;padding:9px 16px;font:600 13.5px system-ui;cursor:pointer}
+.tab.on{background:var(--bg);color:var(--ink)}
+.pane{display:none;padding:16px;max-width:1560px;margin:auto}.pane.on{display:block}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:14px 16px;box-shadow:0 1px 2px rgba(20,32,46,.05)}
+.card+.card{margin-top:16px}.card h2{margin:0 0 8px;font-size:15px}.card h3{margin:12px 0 4px;font-size:13.5px}
+canvas{display:block;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+#plot{cursor:crosshair}#plot3d{cursor:grab}
+.mono{font:12.5px ui-monospace,Consolas,monospace}
+#readout,#readout3d{color:var(--mut);min-height:1.5em;margin-top:6px}
+#live{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+#live div{background:#f6f8fb;border:1px solid var(--bd);border-radius:8px;padding:6px 9px}
+#live b{display:block;font-size:17px}#live span{font-size:11.5px;color:var(--mut)}#live small{font-size:11px;color:var(--mut);font-weight:400}
+details{border:1px solid var(--bd);border-radius:8px;margin:0 0 10px;background:#fff}
+summary{cursor:pointer;padding:9px 12px;font-weight:650;font-size:13.5px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";float:right;color:var(--mut)}details:not([open]) summary::after{content:"▸"}
+.body{padding:0 12px 12px}
+label{display:block;margin:7px 0 2px;font-size:12.5px;color:var(--mut)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+input[type=number],select{padding:6px 7px;border:1px solid var(--bd);border-radius:6px;font:inherit;background:#fff;min-width:0}
+input[type=number]{width:84px}input[type=range]{flex:1 1 120px;accent-color:var(--acc)}
+select.w{width:100%}
+button{padding:7px 12px;border:1px solid var(--bd);border-radius:7px;background:#fff;font:inherit;cursor:pointer;color:var(--ink);touch-action:manipulation}
+button:hover{background:#f0f3f7}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button.stop{background:var(--red);border-color:var(--red);color:#fff}
+button.big{padding:10px 18px;font-weight:650}
+.hint{font-size:12px;color:var(--mut);margin:6px 0 0}
+.badge{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:650}
+.b-ok{background:#e3f4e8;color:var(--ok)}.b-no{background:#fff1dc;color:var(--warn)}
+.warn{background:#fff6e8;border:1px solid #f1c27d;border-radius:8px;padding:9px 11px;font-size:12.5px}
+#status,#status2{min-height:1.3em;margin-top:8px;font-size:12.5px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid #edf0f4;padding:4px 7px;text-align:right;white-space:nowrap}
+th{background:#f6f8fb;position:sticky;top:0;z-index:1}td:first-child,th:first-child{text-align:left}
+td small{color:var(--mut)}
+.scroll{max-height:380px;overflow:auto}
+.inf{color:#8a94a0;font-style:italic}.bad{color:var(--red);font-weight:650}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.doc p,.doc li{max-width:82ch}
+kbd{border:1px solid var(--bd);border-bottom-width:2px;border-radius:4px;padding:0 4px;font-size:11.5px}
+.tag{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:4px;background:#e8eefb;color:#1f4fa8;margin-left:4px;vertical-align:middle}
+.tag.x{background:#f3eee6;color:#7a5a20}
+.sel{background:#fdf0f0;border:1px solid #efc6c6;border-radius:8px;padding:7px 10px;margin-top:8px;font-size:12.5px}
+.sel .pt{color:var(--ok);margin-top:3px}
+.toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.toolbar input[type=range]{flex:0 1 170px}
+.ptaud{background:#eef8f1;border:1px solid #bfe3ca;border-radius:8px;padding:6px 9px;margin-top:8px}
+.ptaud label{color:var(--ok);font-weight:650;margin:0 0 4px}
+@media(max-width:1050px){.grid,.cols{grid-template-columns:1fr}#live{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>ISO 226:2023 — Equal-Loudness Lab</h1>
+  <p>Normal equal-loudness-level contours, 3rd edition (2023-03): Table 1 + Formulas (1)/(2), checked against Annex B. Binaural · free field · frontal incidence · otologically normal listeners 18–25 years.</p>
+  <p class="credit">Developed by Leonardo Fuks on ISO226-2023</p>
+  <nav class="tabs"><button class="tab on" data-tab="t1">Explore &amp; listen</button><button class="tab" data-tab="t2">Technical data &amp; 3D surface</button></nav>
+</header>
+
+<section id="t1" class="pane on"><div class="grid">
+  <div>
+    <div class="card">
+      <h2>Equal-loudness-level contours and sound trajectory <span class="tag">ISO 226:2023</span></h2>
+      <canvas id="plot"></canvas>
+      <div id="readout" class="mono">Hover or touch the graph to read f, L and the loudness level.</div>
+      <div class="sel"><div id="selTraj"></div><div id="selPt" class="pt"></div></div>
+      <div id="live">
+        <div><span>Frequency</span><b id="lvF">—</b></div>
+        <div><span>Trajectory SPL</span><b id="lvL">—</b></div>
+        <div><span>Loudness level</span><b id="lvN">—</b></div>
+        <div><span>Output (incl. master)</span><b id="lvD">—</b></div>
+      </div>
+      <p id="modeHint" class="hint"></p>
+      <p class="hint">Solid lines = normative range; dotted = informative (10 and 100 phon); dashed = hearing threshold T<sub>f</sub> (ISO 389-7); <b style="color:#c62828">red = selected trajectory</b> (the sounding position moves along it as a large red ring); green = auditioned point.</p>
+      <p class="hint"><kbd>Space</kbd> = play / stop · touch screens: tap outside the graph = play / stop · with 🔊 Point audition on, click or tap a red point to hear that point alone.</p>
+    </div>
+    <div class="card">
+      <h2>Trajectory timeline (how the rates are applied)</h2>
+      <div class="scroll"><table id="segTable"></table></div>
+      <p class="hint">Duration of a moving segment = max(|Δoct| ÷ octave rate [or |ΔHz| ÷ Hz rate], |ΔdB| ÷ dB rate). So the rates are <b>maximum speeds</b>: whichever axis needs more time sets the duration. ↑/↓ shows the direction. In “Lock to contour” mode the level follows Formula (1), so only the frequency rate applies. “Hold” = dwell time; “jump” = instant change with a 30 ms fade.</p>
+    </div>
+  </div>
+  <aside>
+    <details open><summary>1 · Trajectory</summary><div class="body">
+      <select id="trajType" class="w">
+        <option value="sweep">Contour (isophonic) — frequency changes, loudness level constant</option>
+        <option value="vert">Vertical — fixed frequency, level changes</option>
+        <option value="ladder">Loudness ladder — fixed frequency, steps across the contours</option>
+        <option value="cmp">Comparison — 1 kHz reference vs. test tone at equal phon</option>
+        <option value="custom">Custom — drawn on the graph</option>
+      </select>
+      <div id="gSweep" class="grp">
+        <label>Contour [phon] (20–90 normative; any value 10–100 allowed)</label><input id="swN" type="number" value="40" min="10" max="100" step="0.1">
+        <div class="row"><div><label>From [Hz]</label><select id="swF1" class="fsel"></select></div><div><label>To [Hz]</label><select id="swF2" class="fsel"></select></div></div>
+      </div>
+      <div id="gVert" class="grp">
+        <div class="row"><div><label>Frequency [Hz]</label><select id="vtF" class="fsel"></select></div>
+          <div><label>From [phon]</label><input id="vtN1" type="number" value="30" min="10" max="100" step="5"></div>
+          <div><label>To [phon]</label><input id="vtN2" type="number" value="70" min="10" max="100" step="5"></div></div>
+        <label>Level range</label>
+        <select id="vtRange" class="w"><option value="phon">Use the From/To phon values</option><option value="full">Full: 10 phon → standard's upper limit</option></select>
+      </div>
+      <div id="gLadder" class="grp">
+        <div class="row"><div><label>Frequency [Hz]</label><select id="ldF" class="fsel"></select></div>
+          <div><label>From–to [phon]</label><div class="row"><input id="ldN1" type="number" value="20" min="10" max="100" step="10" style="width:62px"><input id="ldN2" type="number" value="80" min="10" max="100" step="10" style="width:62px"></div></div>
+          <div><label>Hold [s]</label><input id="ldHold" type="number" value="2" min="0.5" max="10" step="0.5" style="width:62px"></div></div>
+      </div>
+      <div id="gCmp" class="grp">
+        <div class="row"><div><label>Phon</label><input id="cmN" type="number" value="50" min="20" max="90" step="5" style="width:62px"></div>
+          <div><label>Test [Hz]</label><select id="cmF" class="fsel"></select></div>
+          <div><label>Tone [s]</label><input id="cmHold" type="number" value="1.5" min="0.5" max="5" step="0.5" style="width:62px"></div>
+          <div><label>Pairs</label><input id="cmReps" type="number" value="3" min="1" max="8" style="width:56px"></div></div>
+      </div>
+      <p id="gCustom" class="grp hint">Place points on the graph with “Click on graph” = Draw. Use “Level mode” below to keep the level free or lock it to a contour.</p>
+      <label>Click on graph (keys 1–4)</label>
+      <select id="clickMode" class="w"><option value="draw">✎ Draw custom points [1]</option><option value="contour">〰 Pick a contour [2]</option><option value="vert">↕ Pick a frequency (vertical path) [3]</option><option value="point">🔊 Audition any location [4]</option></select>
+      <label><input id="autoPlay" type="checkbox" checked> Play immediately after picking a contour or frequency on the graph</label>
+      <div class="row" style="margin-top:8px"><button id="build" class="pri">Build trajectory</button><span id="buildNote" class="hint"></span></div>
+    </div></details>
+
+    <details open><summary>2 · Rates &amp; level mode</summary><div class="body">
+      <label>Frequency rate</label>
+      <div class="row"><input id="rateFr" type="range" min="0.1" max="12" step="0.1" value="1"><input id="rateF" type="number" value="1" min="0.01" step="0.1">
+        <select id="unitF"><option value="oct">oct/min</option><option value="hz">Hz/min</option></select></div>
+      <label>Level rate</label>
+      <div class="row"><input id="rateLr" type="range" min="1" max="120" step="1" value="10"><input id="rateL" type="number" value="10" min="0.1" step="1"><span>dB/min</span></div>
+      <p id="rateInfo" class="hint"></p>
+      <label>Level mode</label>
+      <div class="row"><select id="mode"><option value="free">Free — level follows the points</option><option value="lock">Lock to contour</option></select>
+        <input id="lockPhon" type="number" value="40" min="10" max="100" step="0.1"><span>phon</span></div>
+      <div class="row" style="margin-top:6px"><label style="margin:0">Constrain</label>
+        <select id="constrain"><option value="">none</option><option value="f">keep frequency (vertical)</option><option value="L">keep level (horizontal)</option></select></div>
+      <label><input id="snap" type="checkbox" checked> Snap to ISO 266 one-third-octave frequencies</label>
+      <label><input id="showB1" type="checkbox"> Show Annex B Table B.1 points (graph and surface)</label>
+      <div class="row" style="margin-top:6px"><button id="delSel">Delete selected</button><button id="undo">Undo last</button><button id="clear">Clear</button></div>
+    </div></details>
+
+    <details open><summary>3 · Playback &amp; master gain</summary><div class="body">
+      <div class="row"><button id="play" class="pri big">▶ Play</button><button id="stopBtn" class="stop big">■ Stop</button><button id="preview">Silent preview ×10</button></div>
+      <p class="hint"><kbd>Space</kbd> toggles play/stop · on touch screens, tap outside the graph.</p>
+      <div class="ptaud">
+        <label><input id="ptAud" type="checkbox" checked> 🔊 Point audition — click/tap a graph point to hear its own f and L</label>
+        <div class="row"><button id="ptPlay">▶ Audition selected point</button><button id="autoGain" title="Sets the master gain so the loudest sample of the selected point or trajectory reaches −1 dBFS">Auto gain</button></div>
+        <label>Point-audition tone length [s]</label><input id="ptDur" type="number" value="1.5" min="0.2" max="10" step="0.1">
+      </div>
+      <label>Master gain (−60 to +60 dB; total output never exceeds −1 dBFS)</label>
+      <div class="row"><input id="mgR" type="range" min="-60" max="60" step="0.5" value="0"><input id="mgN" type="number" min="-60" max="60" step="0.5" value="0" style="width:70px"><span>dB</span><button id="mgMute">Mute</button></div>
+      <p id="mgInfo" class="hint"></p>
+      <div id="status"></div>
+    </div></details>
+
+    <details><summary>4 · Output device &amp; calibration <span id="calBadge" class="badge b-no">not calibrated</span></summary><div class="body">
+      <label>Transducer type (one calibration profile per type and device)</label>
+      <select id="outType" class="w"><option value="speaker">Loudspeaker (closest to free field)</option><option value="phones">Headphones / in-ear</option></select>
+      <label>Output device</label>
+      <div class="row"><select id="devSel" style="flex:1"><option value="default">System default</option></select><button id="devScan">Find</button><button id="devPerm" title="Needs microphone permission to show device names">Names</button></div>
+      <p id="devInfo" class="hint"></p>
+      <h3>Step 1 — Fix the chain</h3>
+      <p class="hint">Turn off EQ, “Dolby/Adapt Sound”, loudness and volume normalisation, and spatial audio. Set the system/media volume LOW, then raise it to a fixed position. Don't change it after calibrating. The master gain in effect when you press Apply is stored with the profile.</p>
+      <h3>Step 2 — Play the reference and measure</h3>
+      <div class="row"><select id="calDbfs"><option value="-30">−30 dBFS</option><option value="-20" selected>−20 dBFS</option><option value="-12">−12 dBFS</option></select><button id="calTone">▶ Play 1 kHz reference</button></div>
+      <p id="calHow" class="hint"></p>
+      <h3>Step 3 — Enter the meter reading</h3>
+      <div class="row"><input id="calRead" type="number" step="0.1" placeholder="dB SPL"><button id="calApply" class="pri">Apply</button><button id="calReset">Reset</button></div>
+      <p id="calInfo" class="hint"></p>
+      <details style="margin-top:8px"><summary>Optional — frequency-response correction</summary><div class="body">
+        <p class="hint">Play each tone at the same dBFS and enter the reading. The deviation from 1 kHz is subtracted during playback (log-frequency interpolation, limited to ±20 dB, edge values held). This also compensates weak low/high-frequency reproduction of small speakers.</p>
+        <div id="corrTable"></div><div class="row" style="margin-top:6px"><button id="corrApply">Apply corrections</button><button id="corrClear">Clear corrections</button></div>
+      </div></details>
+    </div></details>
+
+    <div class="warn"><b>Safety.</b> No SPL limit is applied by default — you are responsible for the listening level. Start with the volume LOW and keep sessions short. Stop at once if you feel discomfort, tinnitus or ear fullness. Levels above about 85 dB SPL are only safe for short exposures. Positive master gain (up to +60 dB) and Auto gain can raise quiet tones up to the device's full scale; lower the system volume before using them. Low-frequency contours need high SPL; small speakers and earbuds distort there, and the added harmonics make tones sound louder than the model predicts. Until you calibrate, every SPL value shown is <b>modeled</b>, not measured. <kbd>Esc</kbd> stops all sound.</div>
+  </aside>
+</div></section>
+
+<section id="t2" class="pane">
+  <div class="card">
+    <h2>Surface: loudness level L<sub>N</sub> (phon) over frequency and SPL <span class="tag">Formula (2)</span></h2>
+    <canvas id="plot3d"></canvas>
+    <div id="readout3d" class="mono">Hover the surface to read values. Click (without dragging) = audition that point · drag = rotate.</div>
+    <div class="sel"><div id="selTraj2"></div><div id="selPt2" class="pt"></div></div>
+    <div class="toolbar">
+      <label style="margin:0"><input id="s3band" type="checkbox" checked> 10-phon colour bands</label>
+      <label style="margin:0"><input id="s3traj" type="checkbox" checked> Show trajectory</label>
+      <button id="s3reset">Reset view</button>
+      <span>Master</span><input id="mgR2" type="range" min="-60" max="60" step="0.5" value="0"><button id="mgMute2">Mute</button>
+      <button id="stop2" class="stop">■ Stop</button>
+    </div>
+    <p id="mgInfo2" class="hint"></p>
+    <div id="status2"></div>
+    <p class="hint">Same data and functions as the graph: each cell shows L<sub>N</sub> = F2(f, L) from Table 1. Cells below the hearing threshold or above the standard's upper limit (100 phon ≤ 1 kHz, 90 phon ≤ 4 kHz, 80 phon above) are left empty. Faded cells = informative range. Red = selected trajectory (red ring = sounding position); green = auditioned point (same snapping, tone length and master gain as the graph).</p>
+  </div>
+  <div class="cols">
+    <div class="card"><h2>Table 1 — parameters of Formula (1) <span class="tag">ISO verified</span></h2><div class="scroll"><table id="paramTable"></table></div></div>
+    <div class="card"><h2>Annex B Table B.1 vs computed <span class="tag">ISO verified</span></h2><div class="scroll"><table id="b1Table"></table></div><p id="b1check" class="hint"></p></div>
+  </div>
+  <div class="cols">
+    <div class="card doc"><h2>Data mapping &amp; calculation <span class="tag">ISO</span><span class="tag x">assumptions marked</span></h2>
+      <ul>
+        <li><b>x-axis:</b> frequency f in Hz, logarithmic scale. Data exist only from 20 Hz to 12.5 kHz (the 29 ISO 266 one-third-octave frequencies).</li>
+        <li><b>y-axis:</b> sound pressure level L in dB re 20 µPa, measured in a free field at the centre of the listener's head, with the listener absent.</li>
+        <li><b>Contours:</b> Formula (1), L = F1(f, L<sub>N</sub>), using α<sub>r</sub> = 0.300 and T<sub>r</sub> = 2.4 dB (the 1 kHz row of Table 1).</li>
+        <li><b>Readout and 3D surface:</b> Formula (2), L<sub>N</sub> = F2(f, L). Below T<sub>f</sub> no value is defined.</li>
+        <li><b>Validity (clause 4.1):</b> normative from 20 phon up to 90 phon (20 Hz–4 kHz) or 80 phon (5–12.5 kHz). Informative below 20 phon, and from 90 to 100 phon for 20 Hz–1 kHz.</li>
+        <li><span class="tag x">assumption</span> Contour picking: a click within 10 px of a drawn 10-phon curve selects that curve. Otherwise the loudness level of the clicked (f, L) is computed with Formula (2) and its contour is drawn with Formula (1). This gives a continuous contour between the two neighbouring curves, not a geometric average of them.</li>
+        <li><span class="tag x">assumption</span> Between table frequencies, α<sub>f</sub>, L<sub>U</sub> and T<sub>f</sub> are interpolated linearly in log<sub>10</sub>f. The standard tabulates values only at the 29 frequencies. Nothing is extrapolated.</li>
+        <li><span class="tag x">assumption</span> Timing: with octave rates, frequency changes exponentially over time (constant oct/s); with Hz rates, it changes linearly. Level changes linearly in dB. Audio parameters are updated about every 20 ms.</li>
+        <li><b>Playback source:</b> the sound always follows the red trajectory (the same timeline that is drawn and tabulated). No SPL limit is applied. Only if a sample would exceed the digital headroom (total output −1 dBFS, including the master gain) is the <b>whole</b> trajectory lowered by one constant offset A. Relative levels and the contour shape are kept, and nothing is clipped flat.</li>
+        <li><b>Point audition:</b> a selected point plays a steady sine at exactly that point's f and L (in “Lock to contour” mode, L from Formula (1)). The same master gain applies to every point, so level differences between points are preserved unless a point reaches the −1 dBFS ceiling, which is reported.</li>
+        <li><b>Output:</b> oscillator dBFS = min(L − A − L<sub>ref</sub> − C(f), −1 − G); then the master gain G (−60…+60 dB) is applied, so the total output ≤ −1 dBFS (no waveform clipping). L<sub>ref</sub> = meter reading − reference dBFS (100 dB assumed when uncalibrated). ΔG = G − G<sub>cal</sub>, so the real SPL ≈ played + ΔG. <b>Auto gain</b> sets G = −1 − max(L − L<sub>ref</sub> − C(f)) over the selected point or trajectory.</li>
+      </ul></div>
+    <div class="card doc"><h2>Concepts <span class="tag x">explanatory</span></h2>
+      <p><b>Decibel (dB):</b> a logarithmic ratio. +10 dB = 10× the power; +20 dB = 10× the sound pressure.</p>
+      <p><b>Sound pressure level:</b> L = 20·lg(p/p<sub>0</sub>) with p<sub>0</sub> = 20 µPa. It is a physical quantity.</p>
+      <p><b>Phon (loudness level):</b> the SPL of a 1 kHz frontal plane-wave tone judged equally loud. At 1 kHz, phon = dB by definition.</p>
+      <p><b>Equal-loudness contour:</b> all (f, L) pairs that sound as loud as a given 1 kHz level. The contours rise steeply at low frequencies, dip near 3–4 kHz (ear-canal resonance), and are more tightly spaced at low frequencies, where loudness grows faster per dB.</p>
+      <p><b>Pure tone:</b> a single sine frequency. ISO 226 covers pure tones only; it is not a loudness model for complex sounds (use ISO 532-1/-2 for those).</p>
+      <p><b>Hearing threshold T<sub>f</sub>:</b> the level that is detected 50 % of the time (ISO 389-7).</p>
+      <p><b>Limits:</b> the contours are averages for listeners aged 18–25 in a free field. Individual ears, age, headphones (which don't reproduce a free field) and room reflections all shift what you hear, often by several dB. A browser cannot know your physical SPL unless you calibrate it with a sound level meter (or an ear simulator for headphones).</p>
+    </div>
+  </div>
+</section>
+<footer>Developed by Leonardo Fuks on ISO226-2023</footer>
+<script>
+"use strict";
+/* ===== ISO 226:2023 Table 1 (pp. 4) — αf, LU [dB], Tf [dB] at ISO 266 frequencies ===== */
+const ISO = {
+  f:  [20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500],
+  af: [0.635,0.602,0.569,0.537,0.509,0.482,0.456,0.433,0.412,0.391,0.373,0.357,0.343,0.330,0.320,0.311,0.303,0.300,0.295,0.292,0.290,0.290,0.289,0.289,0.289,0.293,0.303,0.323,0.354],
+  LU: [-31.5,-27.2,-23.1,-19.3,-16.1,-13.1,-10.4,-8.2,-6.3,-4.6,-3.2,-2.1,-1.2,-0.5,0.0,0.4,0.5,0.0,-2.7,-4.2,-1.2,1.4,2.3,1.0,-2.3,-7.2,-11.2,-10.9,-3.5],
+  Tf: [78.1,68.7,59.5,51.1,44.0,37.5,31.5,26.5,22.1,17.9,14.4,11.4,8.6,6.2,4.4,3.0,2.2,2.4,3.5,1.7,-1.3,-4.2,-6.0,-5.4,-1.5,6.0,12.6,13.9,12.3],
+  ar: 0.300, Tr: 2.4, p0sq: 4e-10, fMin: 20, fMax: 12500
+};
+/* ===== Annex B Table B.1 — SPL [dB] for 10…100 phon (null = "—"; 10/100 phon informative except 1 kHz) ===== */
+const B1 = {
+  10:[83.7,76.1,68.7,61.7,55.5,49.5,43.7,38.6,33.9,29.2,25.1,21.5,18.3,15.4,13.2,11.3,10.0,10.0,11.2,10.5,7.3,4.5,3.0,3.9,7.6,14.4,20.9,23.7,22.4],
+  20:[89.5,82.9,76.3,69.9,64.3,58.8,53.4,48.6,44.1,39.6,35.6,32.1,28.9,25.9,23.6,21.6,20.1,20.0,21.4,21.5,18.2,15.5,14.2,15.3,18.7,25.0,31.4,34.7,33.0],
+  30:[94.8,88.6,82.5,76.6,71.4,66.2,61.2,56.7,52.6,48.4,44.7,41.4,38.4,35.7,33.5,31.6,30.0,30.0,31.6,32.1,28.7,26.1,24.9,26.1,29.5,35.5,41.6,44.7,42.4],
+  40:[99.7,93.9,88.2,82.7,77.8,73.0,68.3,64.2,60.4,56.6,53.3,50.3,47.6,45.1,43.1,41.4,40.0,40.0,41.8,42.6,39.2,36.6,35.5,36.7,40.1,45.8,51.6,54.4,51.3],
+  50:[104.6,99.1,93.7,88.5,83.9,79.4,75.2,71.4,68.0,64.6,61.6,58.9,56.5,54.3,52.6,51.1,49.9,50.0,52.0,52.9,49.6,47.0,45.9,47.2,50.5,56.1,61.6,63.9,60.0],
+  60:[109.4,104.2,99.1,94.2,89.9,85.8,81.9,78.5,75.4,72.4,69.7,67.4,65.4,63.5,62.1,60.8,59.8,60.0,62.1,63.2,60.0,57.4,56.4,57.7,61.0,66.4,71.5,73.2,68.6],
+  70:[114.1,109.2,104.4,99.8,95.9,92.1,88.5,85.5,82.8,80.1,77.8,75.9,74.2,72.6,71.5,70.4,69.7,70.0,72.3,73.5,70.4,67.8,66.8,68.1,71.4,76.6,81.4,82.6,77.1],
+  80:[118.9,114.2,109.7,105.4,101.8,98.3,95.1,92.5,90.1,87.8,85.9,84.3,82.9,81.8,80.9,80.1,79.6,80.0,82.5,83.8,80.7,78.1,77.2,78.5,81.8,86.9,91.3,91.9,85.6],
+  90:[123.6,119.2,115.0,111.0,107.7,104.6,101.7,99.4,97.4,95.5,94.0,92.7,91.7,90.9,90.2,89.7,89.5,90.0,92.6,94.1,91.1,88.5,87.5,88.8,null,null,null,null,null],
+  100:[128.3,124.2,120.2,116.6,113.6,110.8,108.3,106.3,104.7,103.2,102.0,101.1,100.4,99.9,99.6,99.4,99.4,100.0,null,null,null,null,null,null,null,null,null,null,null]
+};
+const b1Informative = (N, f) => (N === 10 || N === 100) && f !== 1000;
+if (![ISO.af, ISO.LU, ISO.Tf, ...Object.values(B1)].every(a => a.length === 29)) throw new Error("ISO data length mismatch");
+
+/* Parameters at f: exact at table frequencies; ASSUMPTION: linear in log10(f) between them; null outside 20–12 500 Hz */
+function params(f){
+  if (!(f >= ISO.fMin && f <= ISO.fMax)) return null;
+  const F = ISO.f; let i = 0;
+  while (i < F.length - 2 && f > F[i+1]) i++;
+  const u = (Math.log10(f) - Math.log10(F[i])) / (Math.log10(F[i+1]) - Math.log10(F[i]));
+  const lin = a => a[i] + u * (a[i+1] - a[i]);
+  return { af: lin(ISO.af), LU: lin(ISO.LU), Tf: lin(ISO.Tf), exact: Math.abs(u) < 1e-9 || Math.abs(u-1) < 1e-9 };
+}
+/* Formula (1): L [dB SPL] for loudness level LN [phon] */
+function splFromPhon(f, LN){
+  const p = params(f); if (!p) return null;
+  const A = Math.pow(ISO.p0sq, ISO.ar - p.af) * (Math.pow(10, ISO.ar*LN/10) - Math.pow(10, ISO.ar*ISO.Tr/10))
+          + Math.pow(10, p.af*(p.Tf + p.LU)/10);
+  return A > 0 ? 10/p.af*Math.log10(A) - p.LU : null;
+}
+/* Formula (2): LN [phon] for L [dB SPL]; null at/below threshold */
+function phonFromSpl(f, L){
+  const p = params(f); if (!p) return null;
+  const B = Math.pow(10, p.af*(L + p.LU)/10) - Math.pow(10, p.af*(p.Tf + p.LU)/10);
+  if (B <= 0) return null;
+  return 100/3 * Math.log10(Math.pow(ISO.p0sq, p.af - ISO.ar) * B + Math.pow(10, ISO.ar*ISO.Tr/10));
+}
+const thresholdAt = f => { const p = params(f); return p ? p.Tf : null; };
+const upperPhon = f => f <= 1000 ? 100 : f <= 4000 ? 90 : 80;          // incl. informative 90–100 phon
+const contourFmax = N => N > 90 ? 1000 : N > 80 ? 4000 : 12500;        // clause 4.1 limits
+function validity(f, LN){
+  if (LN == null) return "below threshold";
+  if (LN >= 20 && LN <= (f <= 4000 ? 90 : 80)) return "normative";
+  if (LN < 20) return "informative (<20 phon)";
+  if (LN <= 100 && f <= 1000) return "informative (90–100 phon)";
+  return "outside standard";
+}
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id), num = id => parseFloat($(id).value);
+const cv = $("plot"), g = cv.getContext("2d");
+const AX = { fmin: 16, fmax: 16000, lmin: -10, lmax: 130 }, M = { l: 64, r: 70, t: 22, b: 52 };
+let W = 0, H = 0, pts = [], sel = -1, drag = -1, playhead = null;   // playhead = { f, L } ON the red trajectory
+let CAL = { ref: 100, measured: false, corr: {}, mg: 0 };
+let imode = "draw", hover = null, pick = null;
+const lf0 = Math.log10(AX.fmin), lf1 = Math.log10(AX.fmax);
+const fx = f => M.l + (Math.log10(f) - lf0) / (lf1 - lf0) * (W - M.l - M.r);
+const ly = L => M.t + (AX.lmax - L) / (AX.lmax - AX.lmin) * (H - M.t - M.b);
+const xf = x => Math.pow(10, lf0 + (x - M.l) / (W - M.l - M.r) * (lf1 - lf0));
+const yl = y => AX.lmax - (y - M.t) / (H - M.t - M.b) * (AX.lmax - AX.lmin);
+const fmtF = f => f >= 1000 ? +(f/1000).toFixed(f >= 10000 ? 1 : 2) + " kHz" : (f < 100 ? f.toFixed(1) : f.toFixed(0)) + " Hz";
+const fmtN = N => N == null ? "below Tf" : N.toFixed(1) + " phon";
+const clampF = f => Math.min(ISO.fMax, Math.max(ISO.fMin, f));
+const curN = () => $("mode").value === "lock" ? num("lockPhon") : null;
+const Lpt = p => { const N = curN(); const L = N == null ? null : splFromPhon(p.f, N); return L == null ? p.L : L; };
+const snapF = f => $("snap").checked ? ISO.f.reduce((a, b) => Math.abs(Math.log(b/f)) < Math.abs(Math.log(a/f)) ? b : a) : Math.round(f*10)/10;
+const RED = "#c62828";
+
+/* ---------- contour picking ---------- */
+const SNAP_PX = 10;
+function contourPick(fRaw, L){
+  const f = clampF(fRaw), y = ly(L); let best = null, bd = Infinity;
+  for (let n = 10; n <= 100; n += 10){
+    if (f > contourFmax(n)) continue; const Ln = splFromPhon(f, n); if (Ln == null) continue;
+    const d = Math.abs(ly(Ln) - y); if (d < bd){ bd = d; best = n; }
+  }
+  if (best != null && bd <= SNAP_PX) return { N: best, snapped: true, f };
+  const N0 = phonFromSpl(f, L);
+  if (N0 == null) return { N: null, why: "below the hearing threshold Tf" };
+  const N = Math.round(N0 * 10) / 10;
+  if (N < 10) return { N: null, why: "below 10 phon (no ISO 226 contour)" };
+  if (N > 100 || f > contourFmax(N)) return { N: null, why: `above the standard's upper limit at ${fmtF(f)}` };
+  const lo = Math.floor(N / 10) * 10;
+  return { N, snapped: false, lo, hi: Math.min(100, lo + 10), f };
+}
+
+/* ---------- timeline: points → timed segments (single source for drawing AND audio) ---------- */
+function buildTimeline(){
+  const unit = $("unitF").value, rF = Math.max(1e-6, num("rateF")), rL = Math.max(1e-6, num("rateL")), N = curN();
+  const segs = []; let t = 0;
+  pts.forEach((b, i) => {
+    if (i > 0){
+      const a = pts[i-1], La = Lpt(a), Lb = Lpt(b), doct = Math.log2(b.f/a.f), dhz = b.f - a.f, dL = Lb - La;
+      let dur, gov;
+      if (b.jump){ dur = 0.03; gov = "jump"; }
+      else { const tf = (unit === "oct" ? Math.abs(doct) : Math.abs(dhz)) / rF * 60, tl = N == null ? Math.abs(dL) / rL * 60 : 0;
+             dur = Math.max(tf, tl); gov = dur === 0 ? "—" : tf >= tl ? "frequency" : "level"; }
+      segs.push({ kind: b.jump ? "jump" : "move", a, b, La, Lb, doct, dhz, dL, t0: t, dur, gov }); t += dur;
+    }
+    if (b.hold > 0){ const L = Lpt(b); segs.push({ kind: "hold", a: b, b, La: L, Lb: L, doct: 0, dhz: 0, dL: 0, t0: t, dur: b.hold, gov: "hold" }); t += b.hold; }
+  });
+  return { segs, total: t, N, unit };
+}
+function sampleSeg(tl, s, u){
+  if (s.kind === "jump" || s.kind === "hold") return { f: s.b.f, L: s.Lb };
+  const f = tl.unit === "oct" ? s.a.f * Math.pow(2, u * s.doct) : s.a.f + u * s.dhz;
+  const Lk = tl.N != null ? splFromPhon(f, tl.N) : null;
+  return { f, L: Lk != null ? Lk : s.La + u * s.dL };
+}
+function sampleAt(tl, t){
+  const s = tl.segs.find(s => s.dur > 0 && t <= s.t0 + s.dur) || tl.segs[tl.segs.length - 1];
+  if (!s) return pts.length ? { f: pts[0].f, L: Lpt(pts[0]) } : null;
+  return sampleSeg(tl, s, s.dur ? Math.min(1, Math.max(0, (t - s.t0) / s.dur)) : 1);
+}
+/* all (f, L) samples of the red trajectory */
+function trajSamples(tl, n = 64){
+  const out = [];
+  tl.segs.forEach(s => {
+    if (s.kind === "move") for (let k = 0; k <= n; k++) out.push(sampleSeg(tl, s, k/n));
+    else { out.push({ f: s.a.f, L: s.La }); out.push({ f: s.b.f, L: s.Lb }); }
+  });
+  if (!out.length && pts.length) out.push({ f: pts[0].f, L: Lpt(pts[0]) });
+  return out;
+}
+
+/* ---------- 2D plot ---------- */
+function resize(){
+  const d = window.devicePixelRatio || 1;
+  W = cv.clientWidth; H = Math.round(Math.min(W * 0.66, window.innerHeight * 0.78));
+  cv.style.height = H + "px"; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0);
+  if (W < 560){ M.l = 46; M.r = 50; } else { M.l = 64; M.r = 70; }
+  draw(); resize3d();
+}
+function curve(fn, f0, f1, n = 360){
+  g.beginPath(); let on = false;
+  for (let i = 0; i <= n; i++){
+    const f = f0 * Math.pow(f1/f0, i/n), L = fn(f);
+    if (L == null || !isFinite(L)){ on = false; continue; }
+    const x = fx(f), y = ly(Math.max(AX.lmin - 5, Math.min(AX.lmax + 5, L)));
+    on ? g.lineTo(x, y) : g.moveTo(x, y); on = true;
+  }
+  g.stroke();
+}
+function tagText(t, x, y, col){
+  g.font = "600 11.5px system-ui"; const w = g.measureText(t).width + 10;
+  x = Math.min(x, W - w - 2); y = Math.max(14, y);
+  g.fillStyle = "rgba(255,255,255,.92)"; g.fillRect(x, y - 9, w, 18); g.strokeStyle = col; g.lineWidth = 1; g.strokeRect(x, y - 9, w, 18);
+  g.fillStyle = col; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText(t, x + 5, y);
+}
+function draw(){
+  if (!W) return;
+  const tl = buildTimeline(), N = curN(), tt = $("trajType").value;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+  const x0 = fx(AX.fmin), x1 = fx(AX.fmax), y0 = ly(AX.lmax), y1 = ly(AX.lmin);
+  g.lineWidth = 1; g.setLineDash([]);
+  for (let d = 10; d <= 10000; d *= 10) for (let k = 1; k < 10; k++){
+    const f = d*k; if (f < AX.fmin || f > AX.fmax) continue;
+    g.strokeStyle = k === 1 ? "#c3c9d0" : "#eceff3"; g.beginPath(); g.moveTo(fx(f), y0); g.lineTo(fx(f), y1); g.stroke();
+  }
+  for (let L = AX.lmin; L <= AX.lmax; L += 10){ g.strokeStyle = L % 20 === 0 ? "#d3d8de" : "#eef1f4"; g.beginPath(); g.moveTo(x0, ly(L)); g.lineTo(x1, ly(L)); g.stroke(); }
+  g.strokeStyle = "#17212b"; g.lineWidth = 1.2; g.strokeRect(x0, y0, x1-x0, y1-y0);
+  const fs = W < 560 ? 10.5 : 12;
+  g.fillStyle = "#17212b"; g.font = fs + "px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "top";
+  [20,31.5,63,125,250,500,1000,2000,4000,8000,16000].forEach(f => g.fillText(f >= 1000 ? (f/1000)+"k" : f, fx(f), y1 + 6));
+  g.textAlign = "right"; g.textBaseline = "middle";
+  for (let L = AX.lmin; L <= AX.lmax; L += 10) g.fillText(L, x0 - 6, ly(L));
+  g.font = "600 " + (fs+1) + "px system-ui,sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic";
+  g.fillText("Frequency f / Hz", (x0+x1)/2, H - 10);
+  g.save(); g.translate(15, (y0+y1)/2); g.rotate(-Math.PI/2); g.fillText("Sound pressure level L / dB re 20 µPa", 0, 0); g.restore();
+
+  g.save(); g.beginPath(); g.rect(x0, y0, x1-x0, y1-y0); g.clip();
+  if (tt === "vert" && pts.length){ const xv = fx(pts[0].f); g.setLineDash([]); g.fillStyle = "rgba(198,40,40,.07)"; g.fillRect(xv - 8, y0, 16, y1 - y0); }
+  g.strokeStyle = "#17212b"; g.lineWidth = 1.4; g.setLineDash([8, 5]); curve(thresholdAt, ISO.fMin, ISO.fMax);
+  for (let n = 10; n <= 100; n += 10){
+    g.setLineDash(n === 10 || n === 100 ? [2, 4] : []); g.strokeStyle = "#2b3540"; g.lineWidth = 1.5;
+    curve(f => splFromPhon(f, n), ISO.fMin, contourFmax(n));
+  }
+  let hl = null;
+  if (hover && imode === "contour"){
+    const cp = contourPick(hover.f, hover.L);
+    if (cp && cp.N != null){ g.setLineDash([7,5]); g.strokeStyle = "rgba(198,40,40,.45)"; g.lineWidth = 2; curve(f => splFromPhon(f, cp.N), ISO.fMin, contourFmax(cp.N));
+      hl = { t: `${cp.N} phon ${cp.snapped ? "· curve" : `· between ${cp.lo}–${cp.hi}`} · click to select`, c: RED }; }
+    else hl = { t: cp ? "no contour: " + cp.why : "outside ISO data", c: RED };
+  }
+  if (hover && imode === "vert"){ const f = snapF(clampF(hover.f)), xv = fx(f);
+    g.setLineDash([5,4]); g.strokeStyle = "rgba(198,40,40,.45)"; g.lineWidth = 2; g.beginPath(); g.moveTo(xv, y0); g.lineTo(xv, y1); g.stroke();
+    hl = { t: `${fmtF(f)} · click for vertical path`, c: RED }; }
+  if (hover && imode === "point"){ const f = snapF(clampF(hover.f));
+    g.setLineDash([]); g.strokeStyle = "rgba(27,127,59,.7)"; g.lineWidth = 1.5; g.beginPath(); g.arc(fx(f), ly(hover.L), 7, 0, 7); g.stroke();
+    hl = { t: `${fmtF(f)} · ${hover.L.toFixed(1)} dB · ${fmtN(phonFromSpl(f, hover.L))} · click to hear`, c: "#1b7f3b" }; }
+  if ($("showB1").checked){
+    for (const n in B1) B1[n].forEach((v, i) => { if (v == null) return;
+      g.beginPath(); g.arc(fx(ISO.f[i]), ly(v), 2.8, 0, 7); g.setLineDash([]);
+      if (b1Informative(+n, ISO.f[i])){ g.strokeStyle = "#e07b00"; g.lineWidth = 1; g.stroke(); } else { g.fillStyle = "#e07b00"; g.fill(); } });
+  }
+  g.setLineDash([]); g.restore();
+  g.font = fs + "px system-ui,sans-serif"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillStyle = "#17212b";
+  for (let n = 10; n <= 100; n += 10){ const fe = contourFmax(n); g.fillText(n + (W < 560 ? "" : " phon"), fx(fe) + 4, ly(splFromPhon(fe, n))); }
+  g.fillText("Tf", fx(ISO.fMax) + 4, ly(thresholdAt(ISO.fMax)) + 12);
+  g.textAlign = "right"; g.font = "11px system-ui"; g.fillStyle = "#5f6b78";
+  g.fillText("ISO 226:2023 · binaural · free field · frontal incidence", x1 - 6, y0 + 11);
+
+  if (pts.length){
+    g.lineWidth = 2.6; g.strokeStyle = RED;
+    tl.segs.forEach(s => {
+      if (s.kind === "hold") return;
+      g.setLineDash(s.kind === "jump" ? [3, 4] : []); g.beginPath();
+      if (s.kind === "jump"){ g.moveTo(fx(s.a.f), ly(s.La)); g.lineTo(fx(s.b.f), ly(s.Lb)); }
+      else for (let k = 0; k <= 48; k++){ const p = sampleSeg(tl, s, k/48); k ? g.lineTo(fx(p.f), ly(p.L)) : g.moveTo(fx(p.f), ly(p.L)); }
+      g.stroke();
+    });
+    g.setLineDash([]);
+    pts.forEach((p, i) => {
+      const x = fx(p.f), y = ly(Lpt(p));
+      g.beginPath(); g.arc(x, y, i === sel ? 8 : 6, 0, 7); g.fillStyle = i === 0 ? RED : "#fff"; g.fill();
+      g.strokeStyle = RED; g.lineWidth = i === sel ? 3 : 2; g.stroke();
+      g.fillStyle = RED; g.font = "600 11px system-ui"; g.textAlign = "left"; g.textBaseline = "middle"; g.fillText((i+1) + (p.hold ? " ⏸" : ""), x + 9, y - 10);
+    });
+    if (tt === "sweep" && N != null) tagText(`Selected: ${N} phon contour`, fx(pts[0].f) + 10, ly(Lpt(pts[0])) - 22, RED);
+    if (tt === "vert") tagText(`Selected: ${fmtF(pts[0].f)} vertical`, fx(pts[0].f) + 12, y0 + 16, RED);
+  }
+  if (pick){
+    const x = fx(pick.f), y = ly(Math.max(AX.lmin, Math.min(AX.lmax, pick.L)));
+    g.setLineDash([3,3]); g.strokeStyle = "rgba(27,127,59,.65)"; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y1); g.lineTo(x, y); g.lineTo(x0, y); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(x, y, pick.playing ? 10 : 8, 0, 7); g.fillStyle = pick.playing ? "rgba(27,127,59,.9)" : "rgba(27,127,59,.2)"; g.fill();
+    g.strokeStyle = "#1b7f3b"; g.lineWidth = 2.5; g.stroke();
+    tagText(`${pick.playing ? "▶ " : ""}${fmtF(pick.f)} · ${pick.L.toFixed(1)} dB · ${fmtN(phonFromSpl(pick.f, pick.L))}`, x + 14, y + 18, "#1b7f3b");
+  }
+  /* sounding position: drawn ON the red trajectory at its true level */
+  if (playhead){
+    const x = fx(playhead.f), y = ly(Math.max(AX.lmin, Math.min(AX.lmax, playhead.L)));
+    g.beginPath(); g.arc(x, y, 13, 0, 7); g.strokeStyle = "rgba(198,40,40,.35)"; g.lineWidth = 5; g.stroke();
+    g.beginPath(); g.arc(x, y, 8, 0, 7); g.fillStyle = RED; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2.5; g.stroke();
+    tagText(`▶ ${fmtF(playhead.f)} · ${playhead.L.toFixed(1)} dB`, x + 16, y - 20, RED);
+  }
+  if (hl && hover) tagText(hl.t, fx(clampF(hover.f)) + 14, ly(hover.L) - 16, hl.c);
+}
+/* ---------- pointer interaction (mouse, pen and touch via Pointer Events) ---------- */
+const pos = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+const inside = q => q.x >= fx(AX.fmin) && q.x <= fx(AX.fmax) && q.y >= ly(AX.lmax) && q.y <= ly(AX.lmin);
+const hit = (q, r) => pts.findIndex(p => Math.hypot(fx(p.f) - q.x, ly(Lpt(p)) - q.y) < r);
+const hitR = e => e.pointerType === "mouse" ? 10 : 22;
+function placeFrom(q, e, ref){
+  let f = snapF(clampF(xf(q.x))), L = Math.min(AX.lmax, Math.max(AX.lmin, Math.round(yl(q.y)*10)/10));
+  const c = (e.ctrlKey || e.metaKey) ? "f" : e.altKey ? "L" : $("constrain").value;
+  if (ref && c === "f") f = ref.f; if (ref && c === "L") L = Lpt(ref);
+  return { f, L };
+}
+cv.addEventListener("pointerdown", e => {
+  if (e.button === 2) return;
+  const q = pos(e);
+  if (imode !== "draw"){
+    if (!inside(q)) return; e.preventDefault();
+    const i = $("ptAud").checked ? hit(q, hitR(e)) : -1;
+    if (i >= 0){ sel = i; changed(); auditionPt(i); }      // a red point → hear that point only
+    else onPick2d(q);
+    return;
+  }
+  if (timer) stopAll();
+  const i = hit(q, hitR(e));
+  if (i >= 0){ if (e.shiftKey){ pts.splice(i, 1); sel = -1; changed(); return; } sel = drag = i; }
+  else { if (!inside(q)) return; pts.push(placeFrom(q, e, pts[pts.length-1])); sel = drag = pts.length - 1;
+    if ($("trajType").value !== "custom"){ $("trajType").value = "custom"; showGroups(); } }
+  cv.setPointerCapture(e.pointerId); e.preventDefault(); changed();
+});
+cv.addEventListener("pointermove", e => {
+  const q = pos(e);
+  hover = inside(q) ? { f: xf(q.x), L: yl(q.y) } : null;
+  if (drag >= 0 && imode === "draw"){ pts[drag] = { ...pts[drag], ...placeFrom(q, e, pts[drag-1] || pts[drag+1]) }; changed(); }
+  else if (imode !== "draw") draw();
+  readout(q);
+});
+cv.addEventListener("pointerup", () => {
+  const was = drag; drag = -1;
+  /* selecting (tap/click, or finishing a drag) a point in Draw mode auditions that point's own values */
+  if (was >= 0 && imode === "draw" && $("ptAud").checked && pts[was]) auditionPt(was);
+});
+cv.addEventListener("pointercancel", () => { drag = -1; });
+cv.addEventListener("pointerleave", () => { hover = null; if (imode !== "draw") draw(); });
+cv.addEventListener("contextmenu", e => { e.preventDefault(); if (imode !== "draw") return; const i = hit(pos(e), 10); if (i >= 0){ pts.splice(i, 1); sel = -1; changed(); } });
+function readout(q){
+  if (!inside(q)) return;
+  const f = xf(q.x), L = yl(q.y), N = phonFromSpl(f, L), p = params(f);
+  $("readout").textContent = `f = ${fmtF(f)} · L = ${L.toFixed(1)} dB SPL · ` + (p
+    ? `LN = ${N == null ? "—" : N.toFixed(1) + " phon"} [${validity(f, N)}] · Tf = ${p.Tf.toFixed(1)} dB · αf = ${p.af.toFixed(3)} · LU = ${p.LU.toFixed(1)} dB ${p.exact ? "(Table 1)" : "(interpolated)"}`
+    : "outside 20 Hz–12.5 kHz: no ISO 226 data");
+}
+
+/* ---------- 3D surface ---------- */
+const c3 = $("plot3d"), g3 = c3.getContext("2d");
+let W3 = 0, H3 = 0, yaw = -0.75, pitch = 0.55, grid3 = null, vtx3 = [], hover3 = null, raf3 = 0;
+function buildGrid(){
+  const nf = 58, nl = 71, F = [], Ls = [], Z = [];
+  for (let i = 0; i < nf; i++) F.push(20 * Math.pow(12500/20, i/(nf-1)));
+  for (let j = 0; j < nl; j++) Ls.push(-10 + 140 * j/(nl-1));
+  F.forEach((f, i) => { Z[i] = Ls.map(L => { const n = phonFromSpl(f, L); return n == null || n > upperPhon(f) + 1e-6 ? null : n; }); });
+  grid3 = { F, Ls, Z, nf, nl };
+}
+const n3 = (f, L, n) => [2*(Math.log10(f) - Math.log10(20))/(Math.log10(12500) - Math.log10(20)) - 1, 2*(Math.max(-10, Math.min(130, L)) + 10)/140 - 1, Math.min(n, 110)/110*1.4 - 0.7];
+function proj(x, y, z){
+  const X = x*Math.cos(yaw) - y*Math.sin(yaw), Y = x*Math.sin(yaw) + y*Math.cos(yaw);
+  const y2 = Y*Math.cos(pitch) - z*Math.sin(pitch), z2 = Y*Math.sin(pitch) + z*Math.cos(pitch);
+  const s = Math.min(W3, H3) * 0.36;
+  return [W3/2 + s*X, H3*0.55 - s*z2, y2];
+}
+const p3 = (f, L, n) => proj(...n3(f, L, n));
+const STOPS = [[68,1,84],[59,82,139],[33,145,140],[94,201,98],[253,231,37]];
+function cmap(t){ t = Math.max(0, Math.min(1, t)) * 4; const i = Math.min(3, Math.floor(t)), u = t - i, a = STOPS[i], b = STOPS[i+1];
+  return a.map((v, k) => Math.round(v + u*(b[k]-v))); }
+function req3d(){ if (!raf3) raf3 = requestAnimationFrame(() => { raf3 = 0; draw3d(); }); }
+function resize3d(){
+  const d = window.devicePixelRatio || 1; W3 = c3.clientWidth; if (!W3) return;
+  H3 = Math.round(Math.min(W3 * 0.6, 620)); c3.style.height = H3 + "px"; c3.width = W3*d; c3.height = H3*d; g3.setTransform(d, 0, 0, d, 0, 0); draw3d();
+}
+function dot3(f, L, n, col, r, fill, label){
+  const nn = n == null ? 0 : n, P = p3(f, L, nn), B = p3(f, L, 0);
+  g3.setLineDash([3,3]); g3.strokeStyle = col; g3.lineWidth = 1; g3.beginPath(); g3.moveTo(B[0], B[1]); g3.lineTo(P[0], P[1]); g3.stroke(); g3.setLineDash([]);
+  g3.beginPath(); g3.arc(P[0], P[1], r, 0, 7); if (fill){ g3.fillStyle = fill; g3.fill(); } g3.strokeStyle = col; g3.lineWidth = 2.2; g3.stroke();
+  if (label){ g3.font = "600 11.5px system-ui"; const w = g3.measureText(label).width + 10, x = Math.min(P[0] + 12, W3 - w - 2), y = Math.max(12, P[1] - 16);
+    g3.fillStyle = "rgba(255,255,255,.92)"; g3.fillRect(x, y - 9, w, 18); g3.strokeStyle = col; g3.lineWidth = 1; g3.strokeRect(x, y - 9, w, 18);
+    g3.fillStyle = col; g3.textAlign = "left"; g3.textBaseline = "middle"; g3.fillText(label, x + 5, y); }
+}
+function draw3d(){
+  if (!W3 || !$("t2").classList.contains("on")) return;
+  if (!grid3) buildGrid();
+  const { F, Ls, Z, nf, nl } = grid3, band = $("s3band").checked;
+  g3.setLineDash([]); g3.fillStyle = "#fff"; g3.fillRect(0, 0, W3, H3);
+  const line = (a, b, c = "#9aa4af") => { const p = proj(...a), q = proj(...b); g3.strokeStyle = c; g3.lineWidth = 1; g3.beginPath(); g3.moveTo(p[0], p[1]); g3.lineTo(q[0], q[1]); g3.stroke(); };
+  const z0 = -0.7, z1 = 0.7;
+  [[-1,-1],[1,-1],[1,1],[-1,1]].forEach((c, k, A) => line([c[0], c[1], z0], [A[(k+1)%4][0], A[(k+1)%4][1], z0]));
+  line([-1,-1,z0], [-1,-1,z1]); line([-1,1,z0], [-1,1,z1]); line([1,-1,z0],[1,-1,z1]);
+  const quads = []; vtx3 = [];
+  for (let i = 0; i < nf; i++) for (let j = 0; j < nl; j++) if (Z[i][j] != null){
+    const P = p3(F[i], Ls[j], Z[i][j]); vtx3.push({ x: P[0], y: P[1], d: P[2], f: F[i], L: Ls[j], n: Z[i][j] }); }
+  for (let i = 0; i < nf-1; i++) for (let j = 0; j < nl-1; j++){
+    const zz = [Z[i][j], Z[i+1][j], Z[i+1][j+1], Z[i][j+1]]; if (zz.some(v => v == null)) continue;
+    const P = [[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a, b], k) => p3(F[a], Ls[b], zz[k]));
+    const n = (zz[0]+zz[1]+zz[2]+zz[3])/4, fm = Math.sqrt(F[i]*F[i+1]);
+    quads.push({ P, n, d: P.reduce((s, p) => s + p[2], 0)/4, inf: validity(fm, n) !== "normative" });
+  }
+  quads.sort((a, b) => b.d - a.d);
+  quads.forEach(q => {
+    const v = band ? (Math.floor(q.n/10)*10 + 5) : q.n, c = cmap(v/100), a = q.inf ? 0.45 : 1;
+    g3.fillStyle = g3.strokeStyle = `rgba(${c[0]},${c[1]},${c[2]},${a})`; g3.lineWidth = 0.6;
+    g3.beginPath(); q.P.forEach((p, k) => k ? g3.lineTo(p[0], p[1]) : g3.moveTo(p[0], p[1])); g3.closePath(); g3.fill(); g3.stroke();
+  });
+  g3.fillStyle = "#17212b"; g3.font = "11.5px system-ui"; g3.textAlign = "center"; g3.textBaseline = "middle";
+  const lab = (t, f, L, n, dx = 0, dy = 0) => { const p = p3(f, L, n); g3.fillText(t, p[0] + dx, p[1] + dy); };
+  [20,100,1000,10000].forEach(f => lab(fmtF(f), f, -10, 0, 0, 14));
+  [0,40,80,120].forEach(L => lab(L + " dB", 12500, L, 0, 26, 0));
+  [0,50,100].forEach(n => lab(n + " phon", 20, -10, n, -32, 0));
+  g3.font = "600 12px system-ui";
+  lab("Frequency →", 400, -10, 0, 0, 32); lab("SPL →", 12500, 60, 0, 52, 14);
+  if ($("showB1").checked){ g3.fillStyle = "#e07b00";
+    for (const n in B1) B1[n].forEach((v, i) => { if (v == null) return; const P = p3(ISO.f[i], v, +n); g3.beginPath(); g3.arc(P[0], P[1], 2.6, 0, 7); g3.fill(); }); }
+  if ($("s3traj").checked && pts.length > 1){
+    const tl = buildTimeline(); g3.strokeStyle = RED; g3.lineWidth = 2.8; g3.beginPath(); let on = false;
+    tl.segs.forEach(s => { if (s.kind === "hold") return;
+      for (let k = 0; k <= 32; k++){ const p = sampleSeg(tl, s, k/32), n = phonFromSpl(p.f, p.L);
+        if (n == null){ on = false; continue; } const P = p3(p.f, p.L, n);
+        on ? g3.lineTo(P[0], P[1]) : g3.moveTo(P[0], P[1]); on = true; } });
+    g3.stroke();
+  }
+  if (playhead){ const n = phonFromSpl(playhead.f, playhead.L); if (n != null){ const P = p3(playhead.f, playhead.L, n);
+    g3.beginPath(); g3.arc(P[0], P[1], 12, 0, 7); g3.strokeStyle = "rgba(198,40,40,.35)"; g3.lineWidth = 5; g3.stroke();
+    g3.beginPath(); g3.arc(P[0], P[1], 7, 0, 7); g3.fillStyle = RED; g3.fill(); g3.strokeStyle = "#fff"; g3.lineWidth = 2; g3.stroke(); } }
+  if (hover3 && !rot) dot3(hover3.f, hover3.L, hover3.n, "rgba(27,127,59,.7)", 6, null, null);
+  if (pick){ const n = phonFromSpl(pick.f, pick.L);
+    dot3(pick.f, pick.L, n, "#1b7f3b", pick.playing ? 9 : 7, pick.playing ? "rgba(27,127,59,.9)" : "rgba(27,127,59,.25)",
+      `${pick.playing ? "▶ " : ""}${fmtF(pick.f)} · ${pick.L.toFixed(1)} dB · ${fmtN(n)}`); }
+}
+const pos3 = e => { const r = c3.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+function nearest3(q){
+  let best = null;
+  for (const v of vtx3){ const d2 = (v.x - q.x)**2 + (v.y - q.y)**2; if (d2 > 196) continue;
+    if (!best || v.d < best.d - 0.03 || (Math.abs(v.d - best.d) <= 0.03 && d2 < best.d2)) best = { ...v, d2 }; }
+  return best;
+}
+let rot = null;
+c3.addEventListener("pointerdown", e => { rot = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; c3.setPointerCapture(e.pointerId); });
+c3.addEventListener("pointermove", e => {
+  if (rot){
+    if (!rot.moved && Math.hypot(e.clientX - rot.sx, e.clientY - rot.sy) > 4){ rot.moved = true; c3.style.cursor = "grabbing"; }
+    if (rot.moved){ yaw += (e.clientX - rot.x) * 0.01; pitch = Math.max(0.05, Math.min(1.45, pitch + (e.clientY - rot.y) * 0.01)); rot.x = e.clientX; rot.y = e.clientY; req3d(); }
+    return;
+  }
+  hover3 = nearest3(pos3(e));
+  $("readout3d").textContent = hover3
+    ? `f = ${fmtF(hover3.f)} · L = ${hover3.L.toFixed(1)} dB SPL · LN = ${hover3.n.toFixed(1)} phon [${validity(hover3.f, hover3.n)}] · click to hear`
+    : "No surface point here. Click (without dragging) = audition point · drag = rotate.";
+  c3.style.cursor = hover3 ? "pointer" : "grab"; req3d();
+});
+c3.addEventListener("pointerup", e => {
+  if (rot && !rot.moved){ const v = nearest3(pos3(e)); if (v) onPickPoint(snapF(v.f), Math.round(v.L * 2) / 2, "surface"); else setStatus("No surface point under the cursor.", "bad"); }
+  rot = null; c3.style.cursor = "grab";
+});
+c3.addEventListener("pointercancel", () => { rot = null; c3.style.cursor = "grab"; });
+c3.addEventListener("pointerleave", () => { if (!rot){ hover3 = null; req3d(); } });
+</script>
+<script>
+"use strict";
+/* ---------- helpers ---------- */
+const setStatus = (t, cls = "") => { const h = cls ? `<span class="${cls}">${t}</span>` : t; $("status").innerHTML = h; $("status2").innerHTML = h; };
+function corrAt(f){
+  const ks = Object.keys(CAL.corr).map(Number).sort((a, b) => a - b); if (!ks.length) return 0;
+  if (f <= ks[0]) return CAL.corr[ks[0]]; if (f >= ks[ks.length-1]) return CAL.corr[ks[ks.length-1]];
+  let i = 0; while (f > ks[i+1]) i++;
+  const u = Math.log(f/ks[i]) / Math.log(ks[i+1]/ks[i]); return CAL.corr[ks[i]] + u*(CAL.corr[ks[i+1]] - CAL.corr[ks[i]]);
+}
+let muted = false;
+const MG_MIN = -60, MG_MAX = 60;
+const mgDb = () => { const v = parseFloat($("mgR").value); return isFinite(v) ? Math.max(MG_MIN, Math.min(MG_MAX, v)) : 0; };
+const mgLin = () => muted ? 0 : Math.pow(10, mgDb()/20);
+const mgOff = () => mgDb() - (CAL.mg || 0);
+/* oscillator level before master gain (frequency correction included) */
+const rawFor = (f, L) => L - CAL.ref - corrAt(f);
+/* digital headroom only (no SPL limit): oscillator dBFS + master gain stays ≤ −1 dBFS → no waveform clipping */
+const headroom = () => -1 - mgDb();
+const playedL = (L, att = 0) => L - att;
+const dbfsFor = (f, L, att = 0) => Math.min(headroom(), rawFor(f, L) - att);
+/* how many dB a point is held below its nominal level by the −1 dBFS ceiling (0 = faithful) */
+const limitBy = (f, L) => Math.max(0, rawFor(f, L) - headroom());
+/* one constant offset for the WHOLE red trajectory, only if digital headroom would be exceeded */
+function trajAtt(tl){
+  let a = 0;
+  trajSamples(tl).forEach(s => { a = Math.max(a, rawFor(s.f, s.L) - headroom()); });
+  return a;
+}
+/* frequency-dependent audibility notes (device + listener) */
+function devNote(f){
+  const sp = $("outType").value === "speaker", hasC = Object.keys(CAL.corr).length > 0;
+  if (f < 150 && !hasC) return sp ? " · ⚠ laptop/small speakers reproduce little below ~150 Hz: use headphones or the frequency-response correction (panel 4)"
+                                  : " · ⚠ check that your headphones reproduce low frequencies (frequency-response correction, panel 4)";
+  if (f > 8000) return " · ⚠ high frequencies: sensitivity drops with age and many devices roll off";
+  return "";
+}
+
+/* ---------- audio engine: osc → gn → master → destination ---------- */
+let ctx = null, master = null, osc = null, gn = null, timer = null, fixedOn = null, ptTimer = null, sinkId = null, runId = 0;
+function ensureCtx(){
+  if (!ctx){ ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = mgLin(); master.connect(ctx.destination); }
+  if (ctx.state === "suspended") ctx.resume(); return ctx;
+}
+async function applySink(){
+  const id = $("devSel").value; if (!ctx || !ctx.setSinkId || id === sinkId) return;
+  try { await ctx.setSinkId(id === "default" ? "" : id); sinkId = id; } catch (e){ $("devInfo").textContent = "Routing failed: " + e.message; }
+}
+function killOsc(){
+  if (!osc) return; const o = osc, gg = gn, t = ctx.currentTime;
+  gg.gain.cancelScheduledValues(t); gg.gain.setTargetAtTime(0, t, 0.01); o.stop(t + 0.08); osc = gn = null;
+}
+function startTone(f){
+  killOsc(); osc = ctx.createOscillator(); gn = ctx.createGain(); osc.type = "sine"; osc.frequency.value = f; gn.gain.value = 0;
+  osc.connect(gn).connect(master); osc.start();
+}
+function setTone(f, dbfs){ if (!osc) return; const t = ctx.currentTime; osc.frequency.setTargetAtTime(f, t, 0.008); gn.gain.setTargetAtTime(Math.pow(10, dbfs/20), t, 0.01); }
+const isSounding = () => !!(timer || ptTimer || fixedOn != null || (pick && pick.playing));
+function stopAll(){
+  runId++;
+  if (timer){ clearInterval(timer); timer = null; }
+  if (ptTimer){ clearTimeout(ptTimer); ptTimer = null; }
+  killOsc();
+  fixedOn = null; $("calTone").textContent = "▶ Play 1 kHz reference";
+  document.querySelectorAll(".corrPlay").forEach(b => b.textContent = "▶");
+  if (pick) pick.playing = false;
+  playhead = null; setPtInfo(); draw(); draw3d();
+}
+function live(s, silent, att = 0){
+  const N = phonFromSpl(s.f, s.L), d = dbfsFor(s.f, s.L, att), off = mgOff(), Lp = playedL(s.L, att) - limitBy(s.f, s.L - att);
+  $("lvF").textContent = fmtF(s.f);
+  $("lvL").innerHTML = s.L.toFixed(1) + " dB" +
+    (Math.abs(Lp - s.L) > 0.05 ? ` <small>(played ${Lp.toFixed(1)})</small>` : "") +
+    (CAL.measured && Math.abs(off) > 0.05 ? ` <small>(real ≈ ${(Lp + off).toFixed(1)})</small>` : "");
+  $("lvN").textContent = fmtN(N);
+  $("lvD").textContent = (silent ? "(silent) " : "") + (muted ? "muted" : (d + mgDb()).toFixed(1) + " dBFS");
+}
+/* plays exactly the red trajectory: same buildTimeline()/sampleAt() used to draw it */
+async function run(silent, speed){
+  stopAll(); pick = null; setPtInfo();
+  const tl = buildTimeline();
+  if (!pts.length || tl.total <= 0){ setStatus("Need at least 2 points (or one point with a hold).", "bad"); return; }
+  const id = runId, first = sampleAt(tl, 0), att = trajAtt(tl);
+  if (!silent){ ensureCtx(); await applySink(); if (id !== runId) return; startTone(first.f); setTone(first.f, dbfsFor(first.f, first.L, att)); }
+  const t0 = performance.now();
+  const note = att > 0.05 ? ` · <span class="bad">whole trajectory played ${att.toFixed(1)} dB lower to stay within −1 dBFS (shape preserved; lower the master gain to avoid this)</span>` : "";
+  timer = setInterval(() => {
+    if (id !== runId) return;
+    const t = Math.min(tl.total, (performance.now() - t0) / 1000 * speed), s = sampleAt(tl, t);
+    playhead = s; live(s, silent, att);
+    if (!silent) setTone(s.f, dbfsFor(s.f, s.L, att));
+    setStatus(`${silent ? "Preview" : "Playing"} red trajectory · ${t.toFixed(1)} / ${tl.total.toFixed(1)} s` + note +
+      (CAL.measured ? "" : " · uncalibrated (modeled SPL)") + (muted ? " · <b>master muted</b>" : ""));
+    draw(); req3d();
+    if (t >= tl.total){ stopAll(); setStatus(`Finished (${tl.total.toFixed(1)} s).`); }
+  }, 20);
+}
+function playFixed(f, btn, label){
+  if (fixedOn === f){ stopAll(); return; }
+  stopAll(); ensureCtx(); applySink(); startTone(f); setTone(f, Math.min(headroom(), num("calDbfs"))); fixedOn = f; btn.textContent = label;
+}
+
+/* ---------- separate-point audition ---------- */
+function setPtInfo(){
+  let h = "";
+  if (pick){ const N = phonFromSpl(pick.f, pick.L), lim = limitBy(pick.f, pick.L);
+    h = `<b>Point (${pick.src}):</b> ${fmtF(pick.f)} · ${pick.L.toFixed(1)} dB SPL · ${fmtN(N)} [${validity(pick.f, N)}]` +
+        (lim > 0.05 ? ` · <span class="bad">held ${lim.toFixed(1)} dB below nominal by the −1 dBFS ceiling — lower the master gain to compare levels faithfully</span>` : "") +
+        ` · ${pick.playing ? "▶ playing — click/tap again to stop" : "■ stopped — click/tap again to replay"}`; }
+  ["selPt", "selPt2"].forEach(id => { $(id).innerHTML = h; $(id).style.display = h ? "" : "none"; });
+}
+async function onPickPoint(f, L, src){
+  const same = pick && Math.abs(Math.log(pick.f / f)) < 1e-4 && Math.abs(pick.L - L) < 0.05;
+  if (same && pick.playing){ stopAll(); setStatus("Point stopped."); return; }
+  stopAll();
+  pick = { f, L, src, playing: true }; setPtInfo(); draw(); draw3d();
+  const id = runId;
+  ensureCtx(); await applySink();
+  if (id !== runId || !pick || !pick.playing) return;
+  startTone(f); setTone(f, dbfsFor(f, L)); live({ f, L }, false);
+  const dur = Math.max(0.2, Math.min(10, num("ptDur") || 1.5)), out = dbfsFor(f, L) + mgDb();
+  setStatus(`Point tone ${dur.toFixed(1)} s · output ${muted ? "muted" : out.toFixed(1) + " dBFS"}` +
+    (phonFromSpl(f, L) == null ? " · below hearing threshold (inaudible by definition)" : "") +
+    (!muted && out < -50 ? " · very quiet: raise the master gain or press Auto gain" : "") + devNote(f) +
+    (CAL.measured ? "" : " · uncalibrated (modeled SPL)") + (muted ? " · <b>master muted</b>" : ""));
+  ptTimer = setTimeout(() => { ptTimer = null; stopAll(); setStatus("Point finished."); }, dur * 1000);
+}
+/* audition a red trajectory point using exactly its own (f, L) */
+function auditionPt(i){
+  const p = pts[i]; if (!p) return;
+  onPickPoint(p.f, Lpt(p), `point #${i + 1}`);
+}
+/* master gain so the loudest sample of the current point/trajectory lands at −1 dBFS */
+function autoGain(){
+  let peak = -Infinity, what = "";
+  if (pick){ peak = rawFor(pick.f, pick.L); what = "auditioned point"; }
+  else if (sel >= 0 && pts[sel] && $("ptAud").checked){ peak = rawFor(pts[sel].f, Lpt(pts[sel])); what = `point #${sel + 1}`; }
+  else if (pts.length){ trajSamples(buildTimeline()).forEach(s => { peak = Math.max(peak, rawFor(s.f, s.L)); }); what = "red trajectory"; }
+  if (!isFinite(peak)){ setStatus("Auto gain: select a point or build a trajectory first.", "bad"); return; }
+  const want = -1 - peak, gset = Math.max(MG_MIN, Math.min(MG_MAX, Math.floor(want * 2) / 2));
+  setMg(gset);
+  setStatus(`Auto gain → ${gset >= 0 ? "+" : ""}${gset.toFixed(1)} dB (loudest sample of the ${what} at ≈ −1 dBFS)` +
+    (want > MG_MAX ? ` · <span class="bad">${(want - MG_MAX).toFixed(1)} dB short of full scale: raise the system volume</span>` : "") +
+    " · lower the system volume first if unsure.");
+}
+function setFsel(id, f){
+  const s = $(id); if (![...s.options].some(o => +o.value === f)){ const o = document.createElement("option"); o.value = f; o.textContent = fmtF(f) + " (custom)"; s.appendChild(o); }
+  s.value = String(f);
+}
+function onPick2d(q){
+  const fr = clampF(xf(q.x)), L = yl(q.y);
+  if (imode === "point") return onPickPoint(snapF(fr), Math.round(L * 10) / 10, "graph");
+  if (imode === "contour"){
+    const cp = contourPick(fr, L);
+    if (!cp || cp.N == null){ setStatus("No contour selected: the click is " + (cp ? cp.why : "outside 20 Hz–12.5 kHz") + ".", "bad"); return; }
+    $("trajType").value = "sweep"; $("swN").value = cp.N; showGroups();
+    buildTraj(cp.snapped ? "(snapped to the drawn curve)" : `(interpolated between ${cp.lo} and ${cp.hi} phon via Formula (1))`);
+  } else if (imode === "vert"){
+    setFsel("vtF", snapF(fr)); $("trajType").value = "vert"; showGroups(); buildTraj("(picked on graph)");
+  }
+  if (pts.length > 1 && $("autoPlay").checked) run(false, 1);
+  else if (pts.length > 1) setStatus("Trajectory selected. Press ▶ Play or Space.");
+}
+/* Space / tap-outside toggle: stop anything sounding, otherwise play the trajectory (or replay the last point) */
+function togglePlay(){
+  if (isSounding()){ stopAll(); setStatus("Stopped."); return; }
+  if (pts.length && buildTimeline().total > 0) run(false, 1);
+  else if (pick) onPickPoint(pick.f, pick.L, pick.src);
+  else setStatus("Nothing to play: build a trajectory or pick a point.", "bad");
+}
+
+/* ---------- click modes (selected in panel 1) ---------- */
+const HINTS = {
+  draw: "✎ Draw: click/tap = add point · drag = move · <kbd>Shift</kbd>+click or right-click = delete · <kbd>Ctrl</kbd> = keep the neighbour's frequency · <kbd>Alt</kbd> = keep the neighbour's level (touch: use “Constrain”). With 🔊 Point audition on, selecting a point plays it. ▶ Play follows the red line.",
+  contour: "〰 Contour: click on or near a curve. Within 10 px it snaps to that 10-phon curve; between curves, the clicked point's loudness level (Formula 2) defines an interpolated contour (Formula 1). With 🔊 Point audition on, clicking a red point plays that point instead.",
+  vert: "↕ Frequency: click at any frequency to select a vertical path at that frequency. With 🔊 Point audition on, clicking a red point plays that point instead.",
+  point: "🔊 Audition any location: click/tap anywhere to hear only that (f, L) tone for the set length. Clicking the same location again stops it. The trajectory is not changed. The same works on the Tab 2 surface."
+};
+function setMode(m){
+  imode = m; hover = null; drag = -1;
+  $("clickMode").value = m;
+  cv.style.cursor = m === "point" ? "pointer" : m === "draw" ? "crosshair" : "copy";
+  $("modeHint").innerHTML = HINTS[m];
+  if (timer || ptTimer) stopAll();
+  draw();
+}
+
+/* ---------- master gain UI ---------- */
+function applyMaster(){
+  if (master) master.gain.setTargetAtTime(mgLin(), ctx.currentTime, 0.02);
+  if (pick && pick.playing && osc) setTone(pick.f, dbfsFor(pick.f, pick.L));
+  const off = mgOff(), g0 = mgDb();
+  let t = muted ? "Master muted." : `Master ${g0 >= 0 ? "+" : ""}${g0.toFixed(1)} dB (range ${MG_MIN} … +${MG_MAX} dB)` + (CAL.measured
+    ? ` · calibrated at ${(CAL.mg || 0).toFixed(1)} dB → real SPL ≈ played ${off >= 0 ? "+" : ""}${off.toFixed(1)} dB`
+    : " · uncalibrated: affects output only, the shown SPL stays modeled") +
+    " · total output capped at −1 dBFS (no clipping)";
+  if (!muted && pick){ const r = headroom() - rawFor(pick.f, pick.L);
+    t += r >= 0 ? ` · point reserve ${r.toFixed(1)} dB` : ` · point held ${(-r).toFixed(1)} dB below nominal`; }
+  $("mgInfo").textContent = $("mgInfo2").textContent = t;
+  $("mgMute").textContent = $("mgMute2").textContent = muted ? "Unmute" : "Mute";
+}
+/* fromBox: don't overwrite the number box while the user is typing (e.g. "-" or empty) */
+function setMg(v, fromBox){
+  v = parseFloat(v); if (!isFinite(v)) return;
+  v = Math.max(MG_MIN, Math.min(MG_MAX, v));
+  $("mgR").value = $("mgR2").value = v; if (!fromBox) $("mgN").value = v;
+  applyMaster();
+}
+
+/* ---------- calibration profiles ---------- */
+const calKey = () => "iso226cal:" + $("outType").value + ":" + $("devSel").value;
+const calDefault = () => ({ ref: 100, measured: false, corr: {}, mg: 0 });
+function loadCal(){
+  try { CAL = JSON.parse(localStorage.getItem(calKey())) || calDefault(); } catch { CAL = calDefault(); }
+  if (CAL.mg == null) CAL.mg = 0; if (!CAL.corr) CAL.corr = {};
+  calUI();
+}
+const saveCal = () => { try { localStorage.setItem(calKey(), JSON.stringify(CAL)); } catch {} calUI(); };
+function calUI(){
+  const b = $("calBadge"); b.textContent = CAL.measured ? "calibrated" : "not calibrated"; b.className = "badge " + (CAL.measured ? "b-ok" : "b-no");
+  const d40 = dbfsFor(1000, 40);
+  $("calInfo").textContent = (CAL.measured ? "" : "ASSUMED (not measured): ") +
+    `0 dBFS sine = ${CAL.ref.toFixed(1)} dB SPL at master ${(CAL.mg || 0).toFixed(1)} dB. 40 phon @ 1 kHz → ${d40.toFixed(1)} dBFS. Max reachable ≈ ${(CAL.ref - 1).toFixed(1)} dB SPL` +
+    (Object.keys(CAL.corr).length ? ` · ${Object.keys(CAL.corr).length} frequency corrections active.` : ".");
+  $("calHow").textContent = $("outType").value === "speaker"
+    ? "Place a sound level meter at the listening position (head height, ~1 m, pointing at the speaker), Z- or C-weighting, slow. A-weighting is acceptable at 1 kHz (0 dB). Phone apps are only accurate to about ±2–3 dB, and room reflections add error."
+    : "Proper headphone calibration needs an ear simulator/artificial ear (IEC 60318). Couplers for phone apps are rough. Headphones don't produce a free field, so the ISO 226 levels are only approximate.";
+  applyMaster(); draw();
+}
+const CF = [31.5, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 12500];
+function buildCorrTable(){
+  $("corrTable").innerHTML = "<table><tr><th>f</th><th></th><th>Reading [dB]</th><th>Correction</th></tr>" +
+    CF.map(f => `<tr><td>${fmtF(f)}</td><td><button class="corrPlay" data-f="${f}">▶</button></td>
+      <td><input type="number" step="0.1" data-cf="${f}" style="width:76px"></td><td>${CAL.corr[f] != null ? CAL.corr[f].toFixed(1) + " dB" : "—"}</td></tr>`).join("") + "</table>";
+  document.querySelectorAll(".corrPlay").forEach(b => b.onclick = () => playFixed(+b.dataset.f, b, "■"));
+}
+async function scanDevices(){
+  if (!navigator.mediaDevices?.enumerateDevices){ $("devInfo").textContent = "Device listing is not supported in this browser."; return; }
+  const cur = $("devSel").value, list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput");
+  $("devSel").innerHTML = '<option value="default">System default</option>' +
+    list.filter(d => d.deviceId !== "default").map((d, i) => `<option value="${d.deviceId}">${d.label || "Output " + (i+1)}</option>`).join("");
+  if ([...$("devSel").options].some(o => o.value === cur)) $("devSel").value = cur;
+  $("devInfo").textContent = (window.AudioContext && AudioContext.prototype.setSinkId)
+    ? `${list.length} output(s) found. Each device has its own calibration.` : "This browser can't route audio to a chosen device. Change it in the OS; calibration is still stored per selection.";
+  loadCal();
+}
+
+/* ---------- trajectory builders ---------- */
+let pickNote = "";
+function showGroups(){
+  const t = $("trajType").value, m = { sweep: "gSweep", vert: "gVert", ladder: "gLadder", cmp: "gCmp", custom: "gCustom" };
+  document.querySelectorAll(".grp").forEach(el => el.style.display = el.id === m[t] ? "" : "none");
+}
+function buildTraj(note){
+  const t = $("trajType").value, msgs = [];
+  pickNote = typeof note === "string" ? note : "";
+  if (timer) stopAll();
+  if (t === "custom"){ $("buildNote").textContent = "Draw on the graph (Click on graph = Draw)."; if (imode !== "draw") setMode("draw"); changed(); return; }
+  pts = []; sel = -1;
+  if (t === "sweep"){
+    const N = Math.max(10, Math.min(100, num("swN"))), fe = contourFmax(N); let f1 = +$("swF1").value, f2 = +$("swF2").value;
+    if (Math.max(f1, f2) > fe){ msgs.push(`limited to ${fmtF(fe)} for ${N} phon`); f1 = Math.min(f1, fe); f2 = Math.min(f2, fe); }
+    $("mode").value = "lock"; $("lockPhon").value = N;
+    if (f1 === f2) msgs.push("From = To: zero-length sweep");
+    pts = [f1, f2].map(f => ({ f, L: splFromPhon(f, N) }));
+  } else if (t === "vert"){
+    const f = +$("vtF").value; $("mode").value = "free";
+    let n1 = num("vtN1"), n2 = num("vtN2");
+    if ($("vtRange").value === "full"){ n1 = 10; n2 = upperPhon(f); }
+    [n1, n2].forEach(n => { if (n > upperPhon(f) || n < 10) msgs.push(`${n} phon outside standard at ${fmtF(f)}`); else pts.push({ f, L: splFromPhon(f, n) }); });
+    if (pts.length === 2 && Math.abs(pts[0].L - pts[1].L) < 0.05) msgs.push("no level range at this frequency");
+  } else if (t === "ladder"){
+    const f = +$("ldF").value, h = num("ldHold"), a = num("ldN1"), b = num("ldN2"), st = a <= b ? 10 : -10; $("mode").value = "free";
+    for (let n = a; st > 0 ? n <= b : n >= b; n += st){
+      if (n > upperPhon(f)){ msgs.push(`skipped ${n} phon`); continue; }
+      pts.push({ f, L: splFromPhon(f, n), hold: h, jump: pts.length > 0 });
+    }
+  } else if (t === "cmp"){
+    const N = num("cmN"), fT = +$("cmF").value, h = num("cmHold"), r = Math.round(num("cmReps")), LT = splFromPhon(fT, N); $("mode").value = "free";
+    if (N > upperPhon(fT) || LT == null){ msgs.push(`${N} phon not defined at ${fmtF(fT)}`); }
+    else for (let k = 0; k < r; k++){ pts.push({ f: 1000, L: N, hold: h, jump: k > 0 }); pts.push({ f: fT, L: LT, hold: h, jump: true }); }
+  }
+  $("buildNote").textContent = msgs.join(" · ");
+  changed();
+}
+function describeSel(){
+  const t = $("trajType").value, tl = buildTimeline(), dur = `${tl.total.toFixed(1)} s`; let s;
+  if (!pts.length) s = "No trajectory selected.";
+  else if (t === "sweep") s = `<b>Contour trajectory:</b> ${num("lockPhon")} phon ${pickNote} · ${fmtF(pts[0].f)} → ${fmtF(pts[pts.length-1].f)} · ${dur}`;
+  else if (t === "vert"){ const a = pts[0], b = pts[pts.length-1];
+    s = `<b>Vertical trajectory:</b> f = ${fmtF(a.f)} ${pickNote} · ${a.L.toFixed(1)} → ${b.L.toFixed(1)} dB SPL (${fmtN(phonFromSpl(a.f, a.L))} → ${fmtN(phonFromSpl(b.f, b.L))}) · ${dur}`; }
+  else s = `<b>${{ ladder: "Loudness ladder", cmp: "Comparison", custom: "Custom trajectory" }[t]}:</b> ${pts.length} point(s)` + (curN() != null ? ` · locked to ${curN()} phon` : "") + ` · ${dur}`;
+  if (pts.length && tl.total > 0){ const att = trajAtt(tl);
+    if (att > 0.05) s += ` · <span class="bad">plays ${att.toFixed(1)} dB lower (digital headroom, shape preserved)</span>`; }
+  $("selTraj").innerHTML = $("selTraj2").innerHTML = s;
+}
+
+/* ---------- tables ---------- */
+function renderSegs(){
+  const tl = buildTimeline(), rows = tl.segs.map((s, i) => {
+    const dir = s.kind === "hold" ? "" : (s.doct > 0 ? "f↑ " : s.doct < 0 ? "f↓ " : "") + (s.dL > 0.05 ? "L↑" : s.dL < -0.05 ? "L↓" : "");
+    return `<tr><td>${i+1}</td><td>${s.kind}</td><td>${fmtF(s.a.f)} / ${s.La.toFixed(1)}</td><td>${fmtF(s.b.f)} / ${s.Lb.toFixed(1)}</td>
+      <td>${s.doct.toFixed(2)}</td><td>${s.dhz.toFixed(0)}</td><td>${s.dL.toFixed(1)}</td><td>${dir}</td>
+      <td>${s.dur.toFixed(2)} s</td><td><small>${s.gov}</small></td><td>${s.t0.toFixed(1)}</td></tr>`; }).join("");
+  $("segTable").innerHTML = `<tr><th>#</th><th>Type</th><th>From (f / dB)</th><th>To (f / dB)</th><th>Δoct</th><th>ΔHz</th><th>ΔdB</th><th>Dir</th><th>Duration</th><th>Governed by</th><th>Start [s]</th></tr>` +
+    (rows || `<tr><td colspan="11" class="inf">No segments yet.</td></tr>`) +
+    `<tr><th colspan="8">Total</th><th>${tl.total.toFixed(1)} s</th><th colspan="2"></th></tr>`;
+}
+function renderTables(){
+  $("paramTable").innerHTML = "<tr><th>f [Hz]</th><th>α<sub>f</sub></th><th>L<sub>U</sub> [dB]</th><th>T<sub>f</sub> [dB]</th></tr>" +
+    ISO.f.map((f, i) => `<tr><td>${f}</td><td>${ISO.af[i].toFixed(3)}</td><td>${ISO.LU[i].toFixed(1)}</td><td>${ISO.Tf[i].toFixed(1)}</td></tr>`).join("");
+  const Ns = Object.keys(B1).map(Number); let maxD = 0, cnt = 0;
+  $("b1Table").innerHTML = "<tr><th>f [Hz]</th>" + Ns.map(n => `<th>${n}</th>`).join("") + "</tr>" +
+    ISO.f.map((f, i) => "<tr><td>" + f + "</td>" + Ns.map(n => {
+      const v = B1[n][i]; if (v == null) return "<td>—</td>";
+      const c = splFromPhon(f, n), d = c - v; maxD = Math.max(maxD, Math.abs(d)); cnt++;
+      return `<td class="${b1Informative(n, f) ? "inf" : ""}${Math.abs(d) > 0.051 ? " bad" : ""}">${v.toFixed(1)}<br><small>Δ${d >= 0 ? "+" : ""}${d.toFixed(2)}</small></td>`;
+    }).join("") + "</tr>").join("");
+  $("b1check").innerHTML = `${cnt} values compared. Max |computed − Table B.1| = <b>${maxD.toFixed(3)} dB</b> ` +
+    (maxD <= 0.051 ? '<span class="badge b-ok">matches within rounding</span>' : '<span class="badge b-no">check data entry</span>') +
+    " · grey italic = informative.";
+}
+
+/* ---------- rates ---------- */
+function rateInfo(){
+  const u = $("unitF").value, r = num("rateF"), rl = num("rateL");
+  $("rateInfo").textContent = u === "oct"
+    ? `${r} oct/min → full 20 Hz–12.5 kHz sweep (9.29 oct) takes ${(9.29/r).toFixed(1)} min. Level: ${rl} dB/min = ${(rl/60).toFixed(2)} dB/s.`
+    : `${r} Hz/min (linear in Hz, so it sounds slow at high and fast at low frequencies). Level: ${rl} dB/min.`;
+}
+function link(rng, box){ $(rng).oninput = () => { $(box).value = $(rng).value; changed(); }; $(box).oninput = () => { $(rng).value = $(box).value; changed(); }; }
+
+/* ---------- wiring ---------- */
+function changed(){ draw(); renderSegs(); rateInfo(); describeSel(); req3d(); }
+document.querySelectorAll(".fsel").forEach(s => s.innerHTML = ISO.f.map(f => `<option value="${f}">${fmtF(f)}</option>`).join(""));
+$("swF1").value = 20; $("swF2").value = 12500; $("vtF").value = 100; $("ldF").value = 125; $("cmF").value = 100;
+document.querySelectorAll(".tab").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".pane").forEach(p => p.classList.toggle("on", p.id === b.dataset.tab));
+  hover = null; hover3 = null; resize3d(); draw();
+});
+$("clickMode").onchange = () => setMode($("clickMode").value);
+link("rateFr", "rateF"); link("rateLr", "rateL");
+$("unitF").onchange = () => { const hz = $("unitF").value === "hz", r = $("rateFr");
+  r.min = hz ? 10 : 0.1; r.max = hz ? 20000 : 12; r.step = hz ? 10 : 0.1; r.value = $("rateF").value = hz ? 1000 : 1; changed(); };
+["mode", "lockPhon", "showB1", "constrain"].forEach(id => $(id).addEventListener("input", () => { if (timer) stopAll(); changed(); }));
+$("trajType").onchange = () => { showGroups(); buildTraj(); };
+["swN", "swF1", "swF2", "vtF", "vtN1", "vtN2", "vtRange", "ldF", "ldN1", "ldN2", "ldHold", "cmN", "cmF", "cmHold", "cmReps"]
+  .forEach(id => $(id).addEventListener("change", () => buildTraj()));
+$("build").onclick = () => buildTraj();
+$("delSel").onclick = () => { if (timer) stopAll(); if (sel >= 0){ pts.splice(sel, 1); sel = -1; changed(); } };
+$("undo").onclick = () => { if (timer) stopAll(); pts.pop(); sel = -1; changed(); };
+$("clear").onclick = () => { if (timer) stopAll(); pts = []; sel = -1; changed(); };
+$("play").onclick = () => run(false, 1);
+$("preview").onclick = () => run(true, 10);
+$("stopBtn").onclick = $("stop2").onclick = () => { stopAll(); setStatus("Stopped."); };
+$("ptPlay").onclick = () => {
+  if (sel >= 0 && pts[sel]) auditionPt(sel);
+  else if (pick) onPickPoint(pick.f, pick.L, pick.src);
+  else setStatus("Select a point on the graph first (click or tap a red point).", "bad");
+};
+$("ptAud").onchange = () => setStatus($("ptAud").checked ? "Point audition on: click/tap a red point to hear it." : "Point audition off: clicks only select/move points.");
+$("autoGain").onclick = autoGain;
+$("mgR").oninput = () => setMg($("mgR").value);
+$("mgR2").oninput = () => setMg($("mgR2").value);
+$("mgN").oninput = () => setMg($("mgN").value, true);
+$("mgN").onchange = () => setMg(isFinite(parseFloat($("mgN").value)) ? $("mgN").value : $("mgR").value);
+$("mgMute").onclick = $("mgMute2").onclick = () => { muted = !muted; applyMaster(); };
+$("outType").onchange = loadCal;
+$("devSel").onchange = () => { loadCal(); if (ctx) applySink(); };
+$("devScan").onclick = scanDevices;
+$("devPerm").onclick = async () => { try { const s = await navigator.mediaDevices.getUserMedia({ audio: true }); s.getTracks().forEach(t => t.stop()); } catch { $("devInfo").textContent = "Permission denied: device names stay hidden."; } scanDevices(); };
+$("calTone").onclick = () => playFixed(1000, $("calTone"), "■ Stop reference");
+$("calDbfs").onchange = () => { if (fixedOn) setTone(fixedOn, Math.min(headroom(), num("calDbfs"))); };
+$("calApply").onclick = () => { const r = num("calRead"); if (!isFinite(r)){ $("calInfo").textContent = "Enter the meter reading first."; return; }
+  if (muted){ alert("Unmute the master gain before calibrating."); return; }
+  CAL.ref = r - num("calDbfs"); CAL.mg = mgDb(); CAL.measured = true; saveCal(); };
+$("calReset").onclick = () => { CAL = calDefault(); saveCal(); buildCorrTable(); };
+$("corrApply").onclick = () => {
+  const rd = {}; document.querySelectorAll("[data-cf]").forEach(i => { const v = parseFloat(i.value); if (isFinite(v)) rd[i.dataset.cf] = v; });
+  if (rd[1000] == null){ alert("Enter the 1 kHz reading too: it is the reference."); return; }
+  CAL.corr = {}; for (const f in rd) CAL.corr[f] = Math.max(-20, Math.min(20, rd[f] - rd[1000]));
+  saveCal(); buildCorrTable();
+};
+$("corrClear").onclick = () => { CAL.corr = {}; saveCal(); buildCorrTable(); };
+$("s3band").onchange = $("s3traj").onchange = () => draw3d();
+$("s3reset").onclick = () => { yaw = -0.75; pitch = 0.55; draw3d(); };
+
+/* ---------- keyboard: Space toggles playback without disturbing editable controls ---------- */
+const isSpace = e => e.code === "Space" || e.key === " " || e.key === "Spacebar";
+function isEditable(el){
+  if (!el || el === document.body) return false;
+  if (el.isContentEditable) return true;
+  const t = el.tagName;
+  if (t === "TEXTAREA" || t === "SELECT") return true;
+  if (t === "INPUT") return !["range", "button", "submit", "reset"].includes((el.type || "").toLowerCase());   // text, number, checkbox… keep native behaviour
+  return false;
+}
+document.addEventListener("keydown", e => {
+  const el = document.activeElement;
+  if (isSpace(e)){
+    if (e.ctrlKey || e.metaKey || e.altKey || isEditable(el)) return;
+    e.preventDefault();                       // no page scroll, no focused-button activation
+    if (!e.repeat) togglePlay();
+    return;
+  }
+  if (/INPUT|SELECT|TEXTAREA/.test(el.tagName) || el.isContentEditable) return;
+  if ((e.key === "Delete" || e.key === "Backspace") && sel >= 0 && imode === "draw"){ if (timer) stopAll(); pts.splice(sel, 1); sel = -1; changed(); e.preventDefault(); }
+  if (e.key === "Escape"){ stopAll(); setStatus("Stopped."); }
+  const m = { "1": "draw", "2": "contour", "3": "vert", "4": "point" }[e.key]; if (m && !e.ctrlKey && !e.metaKey && !e.altKey) setMode(m);
+});
+/* some browsers activate a focused button on Space keyup: suppress that so one press = one toggle */
+document.addEventListener("keyup", e => { if (isSpace(e) && !isEditable(document.activeElement)) e.preventDefault(); });
+
+/* ---------- touch: tap outside the graph toggles playback (one physical tap = one action) ---------- */
+let tapStart = null, lastToggle = 0;
+const TAP_EXCLUDE = "canvas, button, input, select, textarea, label, summary, a, table, .tabs, [contenteditable]";
+document.addEventListener("pointerdown", e => {
+  tapStart = (e.pointerType === "touch" || e.pointerType === "pen") && e.isPrimary
+    ? { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId } : null;
+}, true);
+document.addEventListener("pointercancel", () => { tapStart = null; }, true);   // fires when the browser starts scrolling
+document.addEventListener("pointerup", e => {
+  const s = tapStart; tapStart = null;
+  if (!s || s.id !== e.pointerId) return;
+  if (Math.hypot(e.clientX - s.x, e.clientY - s.y) > 10 || performance.now() - s.t > 600) return;   // drag, scroll or long press
+  const tg = e.target;
+  if (tg && tg.closest && tg.closest(TAP_EXCLUDE)) return;   // graph taps audition points; controls keep their own action
+  const now = performance.now(); if (now - lastToggle < 400) return;  // de-duplicate
+  lastToggle = now;
+  togglePlay();
+}, true);
+
+window.addEventListener("resize", resize);
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopAll(); });
+
+/* ---------- init ---------- */
+showGroups(); renderTables(); loadCal(); buildCorrTable(); buildTraj(); setPtInfo(); resize(); setMode("draw"); setMg(0);
+</script>
+</body>
+</html>
