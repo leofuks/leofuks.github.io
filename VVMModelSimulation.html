@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>VVM – Vocal-Ventricular Mode</title>
+<style>body{font-family:sans-serif;background:#111;color:#eee;margin:16px}canvas{background:#000;display:block;margin:8px 0}
+label{display:inline-block;margin:4px 12px 4px 0}button{margin:4px}</style></head><body>
+<h2>VVM – Vocal-Ventricular Mode (Fuks, Hammarberg & Sundberg 1998)</h2>
+<label>Voz modal: <input type="file" id="fIn" accept="audio/*"></label>
+<label>Referência VVM: <input type="file" id="fRef" accept="audio/*"></label><br>
+<label>f0 sintético (Hz) <input id="f0" type="number" value="116" style="width:60px"></label>
+<label>N (f0/N) <select id="N"><option>2</option><option>3</option></select></label>
+<label>Atenuação a (dB) <input id="att" type="range" min="-20" max="0" value="-10"><span id="attV">-10</span></label>
+<label>θ (°) <input id="th" type="range" min="0" max="360" value="0"><span id="thV">0</span></label>
+<label>OQ <input id="oq" type="range" min="0.3" max="0.8" step="0.05" value="0.5"><span id="oqV">0.5</span></label><br>
+<button id="bProc">Processar</button><button id="bPlay">▶ Tocar</button><button id="bStop">■ Parar</button>
+<button id="bStep">Passo 40°</button><button id="bWav">Baixar WAV</button>
+<div id="info"></div>
+<canvas id="cv" width="800" height="360"></canvas><canvas id="wv" width="800" height="140"></canvas>
+<script>
+const $=id=>document.getElementById(id);let ctx,sr=44100,inBuf=null,refBuf=null,out=null,phase=null,src=null,t0=0,stepPhi=null;
+['att','th','oq'].forEach(k=>$(k).oninput=()=>{$(k+'V').textContent=$(k).value});
+const AC=()=>ctx||(ctx=new AudioContext());
+async function load(f){return AC().decodeAudioData(await f.arrayBuffer())}
+$('fIn').onchange=async e=>{inBuf=await load(e.target.files[0]);info('Entrada carregada')};
+$('fRef').onchange=async e=>{refBuf=await load(e.target.files[0]);analyzeRef()};
+function info(s){$('info').innerHTML+=s+'<br>'}
+function mono(b){const d=b.getChannelData(0);return Float32Array.from(d)}
+// autocorrelação -> f0 por amostra
+function trackF0(x,fs,fmin=50,fmax=400){const W=2048,H=256,n=Math.floor((x.length-W)/H),f=new Float32Array(Math.max(n,1));let last=120;
+ for(let i=0;i<n;i++){const o=i*H;let e=0;for(let k=0;k<W;k++)e+=x[o+k]*x[o+k];
+  let best=0,bl=0;for(let l=Math.floor(fs/fmax);l<fs/fmin;l++){let s=0;for(let k=0;k<W-l;k+=2)s+=x[o+k]*x[o+k+l];if(s>best){best=s;bl=l}}
+  if(e>1e-3&&best/e>0.3&&bl)last=fs/bl;f[i]=last}
+ const fs_=new Float32Array(x.length);for(let s=0;s<x.length;s++){const j=Math.min(n-1,Math.floor(s/H));fs_[s]=f[Math.max(j,0)]||last}return fs_}
+function integ(f,fs){const p=new Float64Array(f.length);let a=0;for(let i=0;i<f.length;i++){a+=2*Math.PI*f[i]/fs;p[i]=a}return p}
+// referência: razão de energia de períodos alternados -> a
+function analyzeRef(){const x=mono(refBuf),fs=refBuf.sampleRate,f=trackF0(x,fs,80,400),p=integ(f,fs);
+ const E=[0,0];for(let i=0;i<x.length;i++){const c=Math.floor(p[i]/(2*Math.PI))%2;E[c]+=x[i]*x[i]}
+ const db=10*Math.log10(Math.min(E[0],E[1])/Math.max(E[0],E[1]));
+ const med=[...f].sort((a,b)=>a-b)[f.length>>1];
+ $('att').value=Math.round(db);$('attV').textContent=Math.round(db);
+ info(`Referência: f0 vocal≈${med.toFixed(1)} Hz, ciclos alternados ${db.toFixed(1)} dB (artigo: ≈-10 dB) – verifique se o detector pegou f0 e não f0/2`)}
+// síntese quando não há entrada: Rosenberg + formantes /a/
+function synth(f0,dur,fs){const n=Math.floor(dur*fs),y=new Float32Array(n),oq=+$('oq').value;let ph=0;
+ for(let i=0;i<n;i++){ph=(ph+f0/fs)%1;const tp=oq*0.6,tn=oq*0.4;
+  y[i]=ph<tp?0.5*(1-Math.cos(Math.PI*ph/tp)):ph<tp+tn?Math.cos(Math.PI/2*(ph-tp)/tn):0}
+ for(let i=n-1;i>0;i--)y[i]-=y[i-1]; // derivada (radiação)
+ let z=new Float32Array(n);[[700,110],[1220,120],[2600,160]].forEach(([F,B])=>{const r=Math.exp(-Math.PI*B/fs),c=2*r*Math.cos(2*Math.PI*F/fs);let a=0,b=0;
+  for(let i=0;i<n;i++){const v=y[i]+c*a-r*r*b;b=a;a=v;z[i]+=v}});return z}
+$('bProc').onclick=()=>{AC();let x,fs;
+ if(inBuf){x=mono(inBuf);fs=inBuf.sampleRate}else{fs=sr;x=synth(+$('f0').value,4,fs);info('Sem entrada: usando voz sintética')}
+ sr=fs;const f=inBuf?trackF0(x,fs,70,400):new Float32Array(x.length).fill(+$('f0').value);phase=integ(f,fs);
+ const N=+$('N').value,a=Math.pow(10,$('att').value/20),th=$('th').value*Math.PI/180;out=new Float32Array(x.length);let mx=0;
+ for(let i=0;i<x.length;i++){const v=0.5+0.5*Math.cos(phase[i]/N+th);out[i]=x[i]*(a+(1-a)*v);mx=Math.max(mx,Math.abs(out[i]))}
+ for(let i=0;i<out.length;i++)out[i]*=0.9/mx;info(`Processado: N=${N}, a=${$('att').value} dB, θ=${$('th').value}°`);drawWave()};
+$('bPlay').onclick=()=>{if(!out)return;stop();const b=ctx.createBuffer(1,out.length,sr);b.copyToChannel(out,0);
+ src=ctx.createBufferSource();src.buffer=b;src.connect(ctx.destination);src.start();t0=ctx.currentTime;stepPhi=null};
+function stop(){if(src){try{src.stop()}catch(e){}src=null}}$('bStop').onclick=stop;
+$('bStep').onclick=()=>{stop();stepPhi=(stepPhi==null?0:stepPhi+40*Math.PI/180)%(2*Math.PI*+$('N').value)};
+// animação: corte coronal
+const cv=$('cv'),g=cv.getContext('2d');
+function curPhi(){if(stepPhi!=null)return stepPhi;if(src&&phase){const i=Math.floor((ctx.currentTime-t0)*sr);if(i<phase.length)return phase[i]}
+ return performance.now()/1000*2*Math.PI*(+$('f0').value)/20} // prévia lenta
+function draw(){const phi=curPhi(),N=+$('N').value,th=$('th').value*Math.PI/180,oq=+$('oq').value;
+ const fr=((phi/(2*Math.PI))%1+1)%1,xv=fr<oq?Math.sin(Math.PI*fr/oq):0,xf=0.5+0.5*Math.cos(phi/N+th);
+ g.fillStyle='#000';g.fillRect(0,0,800,360);const cx=400;
+ g.fillStyle='#844';g.fillRect(0,0,150,360);g.fillRect(650,0,150,360); // paredes
+ const fold=(y,h,gap,col)=>{g.fillStyle=col;[-1,1].forEach(s=>{g.beginPath();const w=cx-150-gap;
+  const x0=s<0?150:650,xt=cx+s*gap;g.moveTo(x0,y-h);g.quadraticCurveTo(xt,y-h*0.2,xt,y);g.quadraticCurveTo(xt,y+h*0.2,x0,y+h);g.fill()})};
+ fold(110,45,4+60*xf,'#d88');fold(260,40,2+40*xv,'#f55');
+ g.fillStyle='#fff';g.font='14px sans-serif';g.fillText('Pregas ventriculares (f0/'+N+')',20,20);g.fillText('Pregas vocais (f0)',20,340);
+ g.fillText(`φ=${(phi*180/Math.PI%(360*N)).toFixed(0)}°  abertura vocal=${xv.toFixed(2)}  ventricular=${xf.toFixed(2)}`,430,20);
+ g.fillStyle='#48f';g.fillRect(cx-3,300,6,40*xv*(0.3+0.7*xf));g.fillText('fluxo',cx+8,330);requestAnimationFrame(draw)}draw();
+function drawWave(){const w=$('wv').getContext('2d');w.fillStyle='#000';w.fillRect(0,0,800,140);w.strokeStyle='#6f6';w.beginPath();
+ const L=Math.min(out.length,Math.floor(sr*0.06));for(let i=0;i<800;i++){const v=out[Math.floor(i*L/800)];w.lineTo(i,70-v*65)}w.stroke();
+ w.fillStyle='#fff';w.fillText('60 ms de saída',5,12)}
+$('bWav').onclick=()=>{if(!out)return;const n=out.length,b=new DataView(new ArrayBuffer(44+n*2)),S=(o,s)=>[...s].forEach((c,i)=>b.setUint8(o+i,c.charCodeAt(0)));
+ S(0,'RIFF');b.setUint32(4,36+n*2,true);S(8,'WAVEfmt ');b.setUint32(16,16,true);b.setUint16(20,1,true);b.setUint16(22,1,true);
+ b.setUint32(24,sr,true);b.setUint32(28,sr*2,true);b.setUint16(32,2,true);b.setUint16(34,16,true);S(36,'data');b.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)b.setInt16(44+i*2,Math.max(-1,Math.min(1,out[i]))*32767,true);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'audio/wav'}));a.download='vvm.wav';a.click()};
+</script></body></html>
