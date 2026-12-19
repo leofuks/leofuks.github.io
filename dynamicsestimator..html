@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dynamics Identifier</title>
+<style>
+  :root{
+    --bg:#0f1220;--panel:#181c2f;--panel2:#20253d;--text:#e8eaf6;--muted:#9aa0c3;
+    --accent:#7c9cff;--ok:#4caf7d;--warn:#f0b44c;--err:#ef5f6b;--ring:#b7c6ff;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.5}
+  header{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center;justify-content:space-between;padding:1rem 1.25rem;border-bottom:1px solid #2a3050}
+  header h1{font-size:1.25rem;margin:0}
+  main{max-width:980px;margin:0 auto;padding:1.25rem}
+  .panel{background:var(--panel);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+  .muted{color:var(--muted)}
+  .row{display:flex;flex-wrap:wrap;gap:.75rem;align-items:center}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}
+  button{font:inherit;border:0;border-radius:10px;padding:.6rem 1.1rem;background:var(--panel2);color:var(--text);cursor:pointer;border:1px solid #343b62}
+  button.primary{background:var(--accent);color:#0b0e1a;border-color:var(--accent);font-weight:600}
+  button.danger{background:transparent;border-color:var(--err);color:var(--err)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+  .pill{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:999px;background:var(--panel2);font-size:.85rem}
+  .dot{width:.6rem;height:.6rem;border-radius:50%;background:var(--muted)}
+  .dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}.dot.err{background:var(--err)}
+  .msg{padding:.7rem 1rem;border-radius:10px;margin:.5rem 0;font-size:.95rem}
+  .msg.info{background:#1f2a4a}.msg.warn{background:#3a2f17;color:#ffe1a6}.msg.err{background:#3d1a20;color:#ffc2c8}.msg.ok{background:#173326;color:#bdf0d2}
+  .steps{display:flex;gap:.5rem;flex-wrap:wrap;list-style:none;padding:0;margin:0 0 1rem}
+  .steps li{padding:.35rem .8rem;border-radius:999px;background:var(--panel2);font-size:.85rem;color:var(--muted)}
+  .steps li.active{background:var(--accent);color:#0b0e1a;font-weight:600}
+  .steps li.done{color:var(--ok)}
+  .progress{height:10px;background:var(--panel2);border-radius:999px;overflow:hidden}
+  .progress>div{height:100%;width:0;background:var(--accent);transition:width .1s linear}
+  .vu{height:14px;background:var(--panel2);border-radius:999px;overflow:hidden}
+  .vu>div{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn) 80%,var(--err))}
+  .takes{list-style:none;padding:0;margin:.5rem 0 0;display:flex;flex-direction:column;gap:.5rem}
+  .takes li{background:var(--panel2);border-radius:10px;padding:.6rem .8rem;display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between}
+  .takes audio{height:32px;max-width:220px}
+  .big{font-size:clamp(4rem,16vw,8rem);font-weight:800;letter-spacing:.02em;text-align:center;font-family:Georgia,'Times New Roman',serif;font-style:italic;line-height:1.1}
+  .sub{text-align:center;font-size:1.1rem;min-height:1.6em}
+  .scale{position:relative;margin:1.25rem 0 .5rem}
+  .scale .segs{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
+  .scale .segs span{padding:.45rem 0;text-align:center;font-size:.8rem;font-style:italic;font-family:Georgia,serif;background:var(--panel2);border-radius:6px;color:var(--muted)}
+  .scale .segs span.on{background:var(--accent);color:#0b0e1a;font-weight:700}
+  .needle{position:absolute;top:-8px;width:4px;height:calc(100% + 16px);background:#fff;border-radius:2px;transform:translateX(-2px);transition:left .08s linear;box-shadow:0 0 8px #fff8}
+  canvas{width:100%;height:120px;background:var(--panel2);border-radius:10px;display:block}
+  label.slider{display:flex;flex-direction:column;gap:.25rem;min-width:220px;flex:1}
+  input[type=range]{width:100%;accent-color:var(--accent)}
+  details{background:var(--panel2);border-radius:10px;padding:.6rem 1rem;margin-top:.5rem}
+  summary{cursor:pointer;font-weight:600}
+  .hidden{display:none!important}
+  .countdown{font-size:2rem;font-weight:700;text-align:center;min-height:2.5rem}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎼 Dynamics Identifier</h1>
+  <div class="row">
+    <span class="pill" id="micPill" role="status" aria-live="polite"><span class="dot" id="micDot"></span><span id="micText">Microphone: not connected</span></span>
+    <button id="btnRestart" class="hidden">Restart calibration</button>
+  </div>
+</header>
+
+<main>
+  <div id="globalMsg" aria-live="assertive"></div>
+
+  <!-- ============ INTRO ============ -->
+  <section id="scrIntro" class="panel" aria-labelledby="hIntro">
+    <h2 id="hIntro">Welcome</h2>
+    <p>This app estimates the <strong>notated dynamic</strong> you are playing (<em>ppp</em> to <em>fff</em>) <strong>relative to your own calibration</strong>. You record short examples at <em>pianissimo</em>, <em>mezzo forte</em> and <em>fortissimo</em>; the app learns how loudness <em>and</em> tone color change across your range and interpolates the other levels.</p>
+    <div class="msg info"><strong>Important:</strong> it cannot measure absolute acoustic loudness. Results depend on microphone, gain, distance, room and instrument. Keep everything identical between calibration and performance. Treat the output as an approximate aid, not a substitute for musical judgment.</div>
+    <details>
+      <summary>Microphone placement guide</summary>
+      <ul>
+        <li>Place the mic <strong>30–100 cm</strong> from the instrument, same position and angle every time.</li>
+        <li>Use a quiet room; avoid moving during calibration and playing.</li>
+        <li>Disable OS/interface auto-gain and noise suppression if possible (the app requests them off).</li>
+        <li>Set input gain so <em>fortissimo</em> does not clip; do not change it afterwards.</li>
+        <li>Recalibrate if you change room, mic, distance, gain or instrument.</li>
+      </ul>
+    </details>
+    <div class="row" style="margin-top:1rem">
+      <button class="primary" id="btnStart">Enable microphone &amp; start calibration</button>
+      <button id="btnUseSaved" class="hidden">Use saved calibration</button>
+      <label class="pill" style="cursor:pointer">Import profile <input type="file" id="fileImport" accept="application/json" class="sr-only"></label>
+    </div>
+  </section>
+
+  <!-- ============ CALIBRATION ============ -->
+  <section id="scrCal" class="hidden" aria-labelledby="hCal">
+    <div class="panel">
+      <h2 id="hCal">Calibration</h2>
+      <ol class="steps" id="stepList" aria-label="Calibration progress">
+        <li data-step="0">1 · Room noise</li><li data-step="1">2 · pianissimo</li>
+        <li data-step="2">3 · mezzo forte</li><li data-step="3">4 · fortissimo</li>
+      </ol>
+      <h3 id="stepTitle" tabindex="-1"></h3>
+      <p id="stepHelp" class="muted"></p>
+      <div class="row">
+        <label class="slider" for="durSlider">Recording duration: <strong><span id="durVal">3.0</span> s</strong>
+          <input type="range" id="durSlider" min="1" max="5" step="0.5" value="3" aria-describedby="durHelp">
+        </label>
+        <span id="durHelp" class="muted" style="flex:2">Max 5 s. Sustain a note 1–3 s; vary register (low/mid/high) across takes, include a few articulated notes.</span>
+      </div>
+      <div style="margin:.75rem 0">
+        <div class="muted" style="font-size:.85rem">Input level</div>
+        <div class="vu" role="meter" aria-label="Input level" aria-valuemin="0" aria-valuemax="100" id="vuCal"><div></div></div>
+      </div>
+      <div class="countdown" id="countdown" aria-live="assertive"></div>
+      <div class="progress" aria-hidden="true"><div id="recProg"></div></div>
+      <div class="row" style="margin-top:.75rem">
+        <button class="primary" id="btnRec">● Record take</button>
+        <button id="btnStop" disabled>■ Stop</button>
+      </div>
+      <div id="takeMsg" aria-live="polite"></div>
+      <ul class="takes" id="takeList" aria-label="Recorded takes"></ul>
+      <div class="row" style="margin-top:1rem;justify-content:space-between">
+        <button id="btnBack">← Back</button>
+        <button class="primary" id="btnNext" disabled>Next →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LIVE ============ -->
+  <section id="scrLive" class="hidden" aria-labelledby="hLive">
+    <div class="panel">
+      <h2 id="hLive" class="sr-only">Live analysis</h2>
+      <div class="big" id="liveLabel" aria-live="polite" aria-atomic="true">—</div>
+      <div class="sub muted" id="liveSub">Play to begin</div>
+      <div class="scale" aria-hidden="true">
+        <div class="segs" id="segs"></div>
+        <div class="needle" id="needle" style="left:0%"></div>
+      </div>
+      <div class="grid2" style="margin-top:1rem">
+        <div>
+          <div class="muted" style="font-size:.85rem">Confidence / stability: <span id="confTxt">—</span></div>
+          <div class="vu" role="meter" aria-label="Confidence" aria-valuemin="0" aria-valuemax="100" id="confBar"><div style="background:var(--accent)"></div></div>
+        </div>
+        <div>
+          <div class="muted" style="font-size:.85rem">Input level (relative to noise floor)</div>
+          <div class="vu" role="meter" aria-label="Input level" aria-valuemin="0" aria-valuemax="100" id="vuLive"><div></div></div>
+        </div>
+      </div>
+      <h3 style="margin-top:1.25rem;font-size:1rem">History (last ~10 s)</h3>
+      <canvas id="hist" width="900" height="160" aria-label="Dynamic history graph" role="img"></canvas>
+      <div class="row" style="margin-top:1rem">
+        <button class="primary" id="btnPause">⏸ Stop analysis</button>
+        <label class="slider" for="respSlider">Response speed: <span id="respVal">Medium</span>
+          <input type="range" id="respSlider" min="100" max="1500" step="50" value="500">
+        </label>
+        <button id="btnExport">Export profile</button>
+      </div>
+      <div id="modelMsg"></div>
+      <details>
+        <summary>Limitations of this estimate</summary>
+        <ul>
+          <li>Dynamics are inferred, not objective: an <em>f</em> differs by performer, piece and context.</li>
+          <li>Depends on instrument, register, room, mic, distance, gain and technique.</li>
+          <li>Accuracy drops with accompaniment, reverb, background noise, or any setup change since calibration.</li>
+          <li>Levels outside <em>pp–ff</em> (ppp, fff) are extrapolated and less reliable.</li>
+          <li>Single instrument / voice, mono input assumed.</li>
+        </ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+/* =====================================================================
+   Dynamics Identifier — single-file web app (vanilla JS, Web Audio API)
+   Pipeline: mic -> AnalyserNode (2048 FFT, no smoothing) -> per-hop feature
+   frame -> calibrated piecewise-linear feature->score mapping -> weighted
+   fusion -> attack-aware EMA -> hysteresis -> label (PPP..FFF).
+   ===================================================================== */
+
+const LABELS = ["ppp","pp","p","mp","mf","f","ff","fff"];
+const LEVELS = [ // calibrated reference levels and their position on the 0..7 score axis
+  {key:"pp", name:"pianissimo", score:1, help:"Play very softly but with a stable, controlled tone."},
+  {key:"mf", name:"mezzo forte", score:4, help:"Play at a comfortable, moderately strong level."},
+  {key:"ff", name:"fortissimo", score:6, help:"Play very loud — but avoid clipping (watch the level meter) and forcing the tone."}
+];
+// Feature set: base weights (loudness dominates; timbre refines)
+const FEATS = {loud:3.0, rms:1.2, cent:1.0, hilo:1.0, flat:0.4};
+const TIMBRE = new Set(["cent","hilo","flat"]);
+const MIN_TAKES = 2, PROFILE_VERSION = 1, LS_KEY = "dynid.profile.v1";
+
+const $ = id => document.getElementById(id);
+const S = { ctx:null, stream:null, an:null, tBuf:null, fBuf:null, binHz:0, aw:null, hopMs:11,
+  noise:null, takes:{pp:[],mf:[],ff:[]}, step:0, model:null, recording:null, vuTimer:null,
+  live:{running:false, timer:null, ema:null, label:-1, cand:-1, candSince:0, lastVoiced:0,
+        prevRms:-120, attackUntil:0, hist:[], recent:[], conf:0, silent:true, raf:0} };
+
+/* ---------------- UI helpers ---------------- */
+function showMsg(el, text, kind="info"){ el.innerHTML = text ? `<div class="msg ${kind}">${text}</div>` : ""; }
+function micStatus(text, kind){ $("micText").textContent = "Microphone: " + text; $("micDot").className = "dot " + (kind||""); }
+function show(scr){ ["scrIntro","scrCal","scrLive"].forEach(s => $(s).classList.toggle("hidden", s!==scr));
+  $("btnRestart").classList.toggle("hidden", scr==="scrIntro"); }
+const median = a => { if(!a.length) return NaN; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2?s[m]:(s[m-1]+s[m])/2; };
+const mean = a => a.reduce((x,y)=>x+y,0)/(a.length||1);
+const sd = a => { const m=mean(a); return Math.sqrt(mean(a.map(x=>(x-m)**2))); };
+const clamp = (x,a,b) => Math.min(b,Math.max(a,x));
+
+/* ---------------- Microphone / audio graph ---------------- */
+async function initMic(){
+  if (S.ctx) { if (S.ctx.state==="suspended") await S.ctx.resume(); return; }
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error("This browser does not support microphone access (getUserMedia). Use a recent Chrome, Firefox, Edge or Safari over HTTPS or localhost.");
+  micStatus("requesting permission…","warn");
+  // Disable browser processing that would distort dynamics (AGC especially!)
+  S.stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});
+  S.ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const src = S.ctx.createMediaStreamSource(S.stream);
+  S.an = S.ctx.createAnalyser(); S.an.fftSize = 2048; S.an.smoothingTimeConstant = 0;
+  src.connect(S.an);
+  S.tBuf = new Float32Array(S.an.fftSize); S.fBuf = new Float32Array(S.an.frequencyBinCount);
+  S.binHz = S.ctx.sampleRate / S.an.fftSize;
+  S.hopMs = Math.max(8, 512 / S.ctx.sampleRate * 1000); // hop ≈ 512 samples
+  // Precompute A-weighting power gains per FFT bin (perceptual loudness approximation)
+  S.aw = new Float32Array(S.fBuf.length);
+  for (let k=0;k<S.aw.length;k++){ const f=k*S.binHz, f2=f*f;
+    const ra = (12194**2*f2*f2)/((f2+20.6**2)*Math.sqrt((f2+107.7**2)*(f2+737.9**2))*(f2+12194**2));
+    S.aw[k] = (ra*1.2589)**2; }
+  const track = S.stream.getAudioTracks()[0];
+  track.onended = () => { micStatus("disconnected","err"); showMsg($("globalMsg"),"Microphone was disconnected. Reconnect it and press “Restart calibration” or reload.","err"); stopLive(); };
+  track.onmute = () => micStatus("muted by system","warn");
+  track.onunmute = () => micStatus(`connected · ${S.ctx.sampleRate} Hz`,"ok");
+  micStatus(`connected · ${S.ctx.sampleRate} Hz`,"ok");
+}
+
+/* ---------------- Feature extraction (one analysis frame) ----------------
+   rms  : time-domain RMS in dBFS (gating / clipping)
+   loud : A-weighted spectral energy in dB (perceptual loudness proxy)
+   cent : log2 spectral centroid (brightness; rises with dynamic on most acoustic instruments)
+   hilo : high(>2 kHz)/low energy ratio in dB (upper-harmonic richness)
+   flat : spectral flatness 0..1 (noise-likeness; used also for confidence) */
+function computeFrame(){
+  S.an.getFloatTimeDomainData(S.tBuf); S.an.getFloatFrequencyData(S.fBuf);
+  let ss=0, peak=0;
+  for (let i=0;i<S.tBuf.length;i++){ const v=S.tBuf[i]; ss+=v*v; const a=Math.abs(v); if(a>peak) peak=a; }
+  const rms = 10*Math.log10(ss/S.tBuf.length + 1e-12);
+  let sP=0,sFP=0,sAw=0,sLn=0,n=0,hi=0,lo=0;
+  for (let k=1;k<S.fBuf.length;k++){
+    const f=k*S.binHz; if (f<40||f>12000) continue;
+    const db=S.fBuf[k]; const p = isFinite(db) ? 10**(db/10) : 0;
+    sP+=p; sFP+=f*p; sAw+=p*S.aw[k]; sLn+=Math.log(p+1e-20); n++;
+    if (f>=2000) hi+=p; else lo+=p;
+  }
+  const cent = Math.log2((sFP/(sP+1e-20))+1);
+  const flat = sP>0 ? clamp(Math.exp(sLn/n)/(sP/n),0,1) : 1;
+  return { rms, peak, loud:10*Math.log10(sAw+1e-20), cent, hilo:10*Math.log10((hi+1e-20)/(lo+1e-20)), flat };
+}
+
+/* Small always-on input meter during calibration */
+function startVu(el, refFn){ stopVu(); S.vuTimer = setInterval(()=>{ const fr=computeFrame();
+  const pct = clamp((fr.rms - refFn())/ (0 - refFn()) * 100, 0, 100);
+  el.firstElementChild.style.width = pct+"%"; el.setAttribute("aria-valuenow", Math.round(pct)); }, 60); }
+function stopVu(){ clearInterval(S.vuTimer); S.vuTimer=null; }
+
+/* ---------------- Calibration ---------------- */
+const STEP_INFO = () => [
+  {title:"Step 1 · Room noise floor", help:"Stay silent and keep the room quiet. This measures background noise so silence can be detected. One take is enough."},
+  ...LEVELS.map((L,i)=>({title:`Step ${i+2} · ${L.name} (${L.key})`, help:L.help+" Record several takes (2 minimum, 3–5 recommended) across low, mid and high registers. Keep mic, distance and posture identical."}))
+];
+
+function renderStep(){
+  const info = STEP_INFO()[S.step];
+  $("stepTitle").textContent = info.title; $("stepHelp").textContent = info.help;
+  document.querySelectorAll("#stepList li").forEach(li=>{ const s=+li.dataset.step;
+    li.classList.toggle("active", s===S.step); li.classList.toggle("done", s<S.step);
+    li.setAttribute("aria-current", s===S.step ? "step" : "false"); });
+  $("btnBack").disabled = S.step===0;
+  $("btnNext").textContent = S.step===3 ? "Finish & start live →" : "Next →";
+  showMsg($("takeMsg"),"");
+  renderTakes();
+  $("stepTitle").focus();
+}
+
+function renderTakes(){
+  const ul = $("takeList"); ul.innerHTML="";
+  if (S.step===0){
+    if (S.noise) ul.innerHTML = `<li><span>Noise floor: <strong>${S.noise.rms.toFixed(1)} dBFS</strong></span><button class="danger" data-redo="noise">Redo</button></li>`;
+    $("btnNext").disabled = !S.noise; return;
+  }
+  const key = LEVELS[S.step-1].key, takes = S.takes[key];
+  takes.forEach((t,i)=>{
+    const li=document.createElement("li");
+    li.innerHTML = `<span><strong>Take ${i+1}</strong> · ${t.level.toFixed(1)} dBFS · brightness ${Math.round(2**t.med.cent)} Hz ${t.warn?`<span style="color:var(--warn)">⚠ ${t.warn}</span>`:""}</span>`;
+    const box=document.createElement("span"); box.className="row";
+    if (t.url){ const a=document.createElement("audio"); a.controls=true; a.src=t.url; a.setAttribute("aria-label",`Review take ${i+1}`); box.append(a); }
+    const redo=document.createElement("button"); redo.textContent="Redo"; redo.onclick=()=>{ takes.splice(i,1); renderTakes(); startRecording(i); };
+    const del=document.createElement("button"); del.className="danger"; del.textContent="Delete"; del.setAttribute("aria-label",`Delete take ${i+1}`);
+    del.onclick=()=>{ if(t.url) URL.revokeObjectURL(t.url); takes.splice(i,1); renderTakes(); };
+    box.append(redo,del); li.append(box); ul.append(li);
+  });
+  $("btnNext").disabled = takes.length < MIN_TAKES;
+  if (takes.length && takes.length < MIN_TAKES) showMsg($("takeMsg"),`Record at least ${MIN_TAKES} takes (${takes.length} so far).`,"info");
+}
+$("takeList").addEventListener("click", e=>{ if(e.target.dataset.redo==="noise"){ S.noise=null; renderTakes(); startRecording(); }});
+
+/* Record one take: countdown -> collect feature frames each hop (+ MediaRecorder for review) */
+async function startRecording(insertAt){
+  if (S.recording) return;
+  try { await initMic(); } catch(e){ return micError(e); }
+  const dur = +$("durSlider").value * 1000;
+  $("btnRec").disabled = true; $("btnNext").disabled = true; $("btnBack").disabled = true;
+  for (const c of ["3","2","1"]) { $("countdown").textContent = S.step===0 ? `Stay silent… ${c}` : `Get ready… ${c}`; await new Promise(r=>setTimeout(r,600)); }
+  $("countdown").textContent = S.step===0 ? "Measuring silence…" : "● Recording — play now";
+  $("btnStop").disabled = false;
+  const rec = { frames:[], chunks:[], mr:null, t0:performance.now(), insertAt };
+  if (window.MediaRecorder){ try { rec.mr = new MediaRecorder(S.stream); rec.mr.ondataavailable = e=>e.data.size && rec.chunks.push(e.data); rec.mr.start(); } catch { rec.mr=null; } }
+  rec.timer = setInterval(()=>{
+    rec.frames.push(computeFrame());
+    const el = performance.now()-rec.t0;
+    $("recProg").style.width = clamp(el/dur*100,0,100)+"%";
+    if (el >= dur) stopRecording();
+  }, S.hopMs);
+  S.recording = rec;
+}
+
+async function stopRecording(){
+  const rec = S.recording; if (!rec) return; S.recording = null;
+  clearInterval(rec.timer); $("btnStop").disabled = true; $("btnRec").disabled = false; $("countdown").textContent = "";
+  setTimeout(()=>$("recProg").style.width="0%", 300);
+  let url = null;
+  if (rec.mr && rec.mr.state!=="inactive"){ await new Promise(r=>{ rec.mr.onstop=r; rec.mr.stop(); });
+    if (rec.chunks.length) url = URL.createObjectURL(new Blob(rec.chunks,{type:rec.mr.mimeType})); }
+  processTake(rec.frames, url, rec.insertAt);
+  $("btnBack").disabled = S.step===0;
+}
+
+/* Validate & summarize a take: trim silence, drop attack frames, detect clipping/noise */
+function processTake(frames, url, insertAt){
+  if (frames.length < 10){ showMsg($("takeMsg"),"Take too short — please record again.","err"); return renderTakes(); }
+  if (S.step===0){ // noise floor
+    const r = median(frames.map(f=>f.rms)), l = median(frames.map(f=>f.loud));
+    S.noise = { rms:r, loud:l, p95: [...frames.map(f=>f.rms)].sort((a,b)=>a-b)[Math.floor(frames.length*.95)] };
+    if (url) URL.revokeObjectURL(url);
+    showMsg($("takeMsg"), r > -35 ? `Noise floor is high (${r.toFixed(1)} dBFS). A quieter room or lower gain will improve accuracy.` : `Noise floor measured: ${r.toFixed(1)} dBFS.`, r>-35?"warn":"ok");
+    return renderTakes();
+  }
+  const gate = Math.max(S.noise.rms, S.noise.p95) + 10;          // auto-trim threshold
+  const clipped = frames.some(f=>f.peak >= 0.99);
+  const voiced = [];
+  for (let i=0;i<frames.length;i++){ const f=frames[i];
+    if (f.rms < gate) continue;
+    if (i>0 && f.rms - frames[i-1].rms > 6) continue;               // skip sharp onset frames (attack)
+    voiced.push(f); }
+  if (voiced.length < 12){ if(url) URL.revokeObjectURL(url);
+    showMsg($("takeMsg"),"Rejected: too little sound above the noise floor. Play closer to the mic or longer.","err"); return renderTakes(); }
+  const med = {}; for (const k in FEATS) med[k] = median(voiced.map(f=>f[k]));
+  const warns = [];
+  if (clipped) warns.push("clipping — lower gain or move back");
+  if (med.rms < gate + 5) warns.push("close to noise floor");
+  if (med.flat > 0.45) warns.push("noise-like sound");
+  const take = { med, frames:voiced.map(f=>({loud:f.loud,rms:f.rms,cent:f.cent,hilo:f.hilo,flat:f.flat})), level:med.rms, url, warn:warns.join(", ") };
+  const arr = S.takes[LEVELS[S.step-1].key];
+  if (insertAt!==undefined && insertAt<=arr.length) arr.splice(insertAt,0,take); else arr.push(take);
+  showMsg($("takeMsg"), warns.length ? `Take kept with warning: ${take.warn}. Consider redoing it.` : "Take accepted.", warns.length?"warn":"ok");
+  renderTakes();
+}
+
+/* ---------------- Model ----------------
+   For each feature: reference values (mean of take medians) at pp/mf/ff + pooled
+   frame spread. Weight = base weight × separability (|ff−pp| / spread).        */
+function buildModel(){
+  const ref = {}, warnings = [];
+  for (const k in FEATS){
+    const vals = LEVELS.map(L => mean(S.takes[L.key].map(t=>t.med[k])));
+    const spread = mean(LEVELS.map(L => sd(S.takes[L.key].flatMap(t=>t.frames.map(f=>f[k]))))) + 1e-6;
+    const sep = Math.abs(vals[2]-vals[0]) / spread;
+    const mono = (vals[0]<vals[1]&&vals[1]<vals[2]) || (vals[0]>vals[1]&&vals[1]>vals[2]);
+    ref[k] = { vals, spread, mono, w: FEATS[k] * clamp(sep/3, 0.05, 1) * (mono?1:0.4) };
+  }
+  const L = ref.loud.vals;
+  if (!ref.loud.mono) warnings.push("Your pp / mf / ff recordings are not in increasing loudness order — the estimate will be unreliable. Consider recalibrating.");
+  if (L[2]-L[0] < 8) warnings.push(`Small dynamic range between pp and ff (${(L[2]-L[0]).toFixed(1)} dB). Levels may overlap.`);
+  if ((L[1]-L[0])/ref.loud.spread < 1 || (L[2]-L[1])/ref.loud.spread < 1) warnings.push("Some calibrated levels overlap considerably; neighbouring markings may be confused.");
+  return { version:PROFILE_VERSION, date:new Date().toISOString(), sampleRate:S.ctx.sampleRate, noise:S.noise, ref, warnings };
+}
+
+/* Map a feature value to the 0..7 score using piecewise-linear interpolation
+   through (pp→1, mf→4, ff→6), with linear extrapolation outside. */
+function featScore(x, r){
+  const [a,b,c] = r.vals, sA=1, sB=4, sC=6;
+  const lin = (x,x0,x1,y0,y1) => Math.abs(x1-x0)<1e-9 ? (y0+y1)/2 : y0 + (x-x0)*(y1-y0)/(x1-x0);
+  if (!r.mono) return lin(x,a,c,sA,sC);
+  const inc = c > a;
+  if ((inc && x<=b) || (!inc && x>=b)) return lin(x,a,b,sA,sB);
+  return lin(x,b,c,sB,sC);
+}
+
+/* ---------------- Live analysis ---------------- */
+function startLive(){
+  const L = S.live; if (L.running) return;
+  L.running = true; L.ema=null; L.label=-1; L.silent=true; L.hist=[]; L.recent=[];
+  $("btnPause").textContent = "⏸ Stop analysis";
+  L.timer = setInterval(liveFrame, S.hopMs);
+  L.raf = requestAnimationFrame(draw);
+}
+function stopLive(){ const L=S.live; L.running=false; clearInterval(L.timer); cancelAnimationFrame(L.raf);
+  $("btnPause").textContent = "▶ Resume analysis"; $("liveSub").textContent = "Analysis paused"; }
+
+function liveFrame(){
+  const L = S.live, M = S.model, now = performance.now(), fr = computeFrame();
+  const gate = Math.max(M.noise.rms, M.noise.p95) + 8;
+  L.level = fr.rms; L.clip = fr.peak >= 0.99;
+  // --- Silence handling: below noise-relative gate for >250 ms → show "—", reset smoothing
+  if (fr.rms < gate){ L.prevRms = fr.rms;
+    if (now - L.lastVoiced > 250){ L.silent = true; L.ema = null; L.label = -1; L.conf *= 0.9; }
+    L.hist.push(null); trimHist(); return; }
+  L.lastVoiced = now; L.silent = false;
+  // --- Attack detection: sudden rise → transient; down-weight timbre & slow EMA briefly
+  if (fr.rms - L.prevRms > 6) L.attackUntil = now + 80;
+  L.prevRms = fr.rms;
+  const attack = now < L.attackUntil;
+  // --- Fuse per-feature scores (weighted mean) + disagreement for confidence
+  let sw=0, ss=0; const parts=[];
+  for (const k in FEATS){ const r=M.ref[k]; let w=r.w; if (attack && TIMBRE.has(k)) w*=0.3;
+    const s = featScore(fr[k], r); parts.push([s,w]); sw+=w; ss+=s*w; }
+  const raw = clamp(ss/sw, 0, 7);
+  const disagree = Math.sqrt(parts.reduce((a,[s,w])=>a+w*(s-raw)**2,0)/sw);
+  // --- Temporal smoothing (EMA, time constant from response slider)
+  const tau = +$("respSlider").value * (attack ? 2 : 1);
+  const alpha = 1 - Math.exp(-S.hopMs / tau);
+  L.ema = L.ema===null ? raw : L.ema + alpha*(raw - L.ema);
+  // --- Hysteresis: switch label only if score clearly crosses boundary and holds
+  const target = Math.round(L.ema), hold = tau*0.5;
+  if (L.label < 0) L.label = target;
+  else if (target !== L.label && Math.abs(L.ema - L.label) > 0.65){
+    if (L.cand !== target){ L.cand = target; L.candSince = now; }
+    else if (now - L.candSince > hold) L.label = target;
+  } else L.cand = -1;
+  // --- Confidence: feature agreement × stability × harmonicity (flatness) × not-extrapolated
+  L.recent.push(L.ema); if (L.recent.length > 40) L.recent.shift();
+  const stab = clamp(1 - sd(L.recent)/1.2, 0, 1);
+  const harm = clamp(1 - (fr.flat-0.25)/0.4, 0.2, 1);
+  const extra = (L.ema < 0.5 || L.ema > 6.5) ? 0.8 : 1;
+  const c = clamp(1 - disagree/2.5, 0, 1) * stab * harm * extra;
+  L.conf = L.conf + 0.1*(c - L.conf);
+  L.hist.push(L.ema); trimHist();
+}
+function trimHist(){ const max = Math.round(10000/S.hopMs); if (S.live.hist.length>max) S.live.hist.splice(0, S.live.hist.length-max); }
+
+/* Render loop (decoupled from analysis) */
+function draw(){
+  const L = S.live; if (!L.running) return;
+  const M = S.model, gate = M.noise.rms;
+  // level meter relative to noise floor
+  const lv = clamp((L.level - gate)/(0 - gate)*100, 0, 100);
+  $("vuLive").firstElementChild.style.width = lv+"%"; $("vuLive").setAttribute("aria-valuenow",Math.round(lv));
+  const segs = $("segs").children;
+  if (L.silent){
+    $("liveLabel").textContent = "—"; $("liveSub").textContent = "Silence / below noise floor";
+    for (const s of segs) s.classList.remove("on");
+  } else {
+    const lab = LABELS[L.label]; if ($("liveLabel").textContent !== lab) $("liveLabel").textContent = lab;
+    const fl = Math.floor(L.ema), fr = L.ema - fl;
+    let sub = fr > 0.3 && fr < 0.7 && fl < 7 ? `between ${LABELS[fl]} → ${LABELS[fl+1]}` : `score ${L.ema.toFixed(2)} / 7`;
+    if (L.clip) sub += " · ⚠ input clipping";
+    $("liveSub").textContent = sub;
+    [...segs].forEach((s,i)=>s.classList.toggle("on", i===L.label));
+    $("needle").style.left = (clamp(L.ema,0,7)+0.5)/8*100 + "%";
+  }
+  const cp = Math.round(L.conf*100);
+  $("confBar").firstElementChild.style.width = cp+"%"; $("confBar").setAttribute("aria-valuenow",cp);
+  $("confTxt").textContent = L.silent ? "—" : (cp>66?"high":cp>33?"medium":"low")+` (${cp}%)`;
+  drawHist();
+  L.raf = requestAnimationFrame(draw);
+}
+function drawHist(){
+  const cv=$("hist"), g=cv.getContext("2d"), W=cv.width, H=cv.height, h=S.live.hist, max=Math.round(10000/S.hopMs);
+  g.clearRect(0,0,W,H); g.font="12px Georgia"; g.fillStyle="#9aa0c3";
+  for (let i=0;i<8;i++){ const y=H-6-(i/7)*(H-12); g.strokeStyle="#2c3352"; g.beginPath(); g.moveTo(34,y); g.lineTo(W,y); g.stroke(); g.fillText(LABELS[i],4,y+4); }
+  g.strokeStyle="#7c9cff"; g.lineWidth=2.5; g.beginPath(); let pen=false;
+  h.forEach((v,i)=>{ const x=34+(i+max-h.length)/max*(W-34); if(v===null){pen=false;return;}
+    const y=H-6-(clamp(v,0,7)/7)*(H-12); pen?g.lineTo(x,y):g.moveTo(x,y); pen=true; });
+  g.stroke();
+}
+
+/* ---------------- Profile persistence ---------------- */
+function saveProfile(){ try { localStorage.setItem(LS_KEY, JSON.stringify(S.model)); } catch {} }
+function validProfile(p){ return p && p.version===PROFILE_VERSION && p.ref && p.noise && LEVELS && Object.keys(FEATS).every(k=>p.ref[k]?.vals?.length===3); }
+async function enterLive(model){
+  try { await initMic(); } catch(e){ return micError(e); }
+  S.model = model; stopVu(); show("scrLive");
+  const msgs = [...(model.warnings||[])];
+  if (model.sampleRate && model.sampleRate !== S.ctx.sampleRate) msgs.push(`Profile was recorded at ${model.sampleRate} Hz but the device runs at ${S.ctx.sampleRate} Hz. Results may shift; recalibration recommended.`);
+  showMsg($("modelMsg"), msgs.join("<br>"), msgs.length?"warn":"ok");
+  if (!msgs.length) showMsg($("modelMsg"),"Calibration ready. Play — the marking updates continuously.","ok");
+  startLive();
+}
+
+/* ---------------- Errors ---------------- */
+function micError(e){
+  console.error(e);
+  const name = e?.name || "";
+  const txt = name==="NotAllowedError" ? "Microphone permission was denied. Allow access in your browser's site settings and try again."
+    : name==="NotFoundError" ? "No microphone was found. Connect one and try again."
+    : name==="NotReadableError" ? "The microphone is in use by another application or unavailable."
+    : (e?.message || "Could not access the microphone.");
+  micStatus("error","err"); showMsg($("globalMsg"), txt, "err");
+}
+
+/* ---------------- Wiring ---------------- */
+LABELS.forEach(l=>{ const s=document.createElement("span"); s.textContent=l; $("segs").append(s); });
+$("durSlider").oninput = e => $("durVal").textContent = (+e.target.value).toFixed(1);
+$("respSlider").oninput = e => { const v=+e.target.value; $("respVal").textContent = v<350?"Fast":v<900?"Medium":"Slow"; };
+
+$("btnStart").onclick = async () => {
+  showMsg($("globalMsg"),"");
+  try { await initMic(); } catch(e){ return micError(e); }
+  S.step=0; S.noise=null; S.takes={pp:[],mf:[],ff:[]}; show("scrCal"); renderStep();
+  startVu($("vuCal"), ()=> S.noise ? S.noise.rms : -90);
+};
+$("btnRec").onclick = () => startRecording();
+$("btnStop").onclick = () => stopRecording();
+$("btnBack").onclick = () => { if (S.step>0){ S.step--; renderStep(); } };
+$("btnNext").onclick = () => {
+  if (S.step<3){ S.step++; renderStep(); return; }
+  const m = buildModel(); saveProfile.call(null, S.model = m); saveProfile(); enterLive(m);
+};
+$("btnPause").onclick = () => S.live.running ? stopLive() : startLive();
+$("btnRestart").onclick = () => { stopLive(); if (S.recording) stopRecording();
+  Object.values(S.takes).flat().forEach(t=>t.url&&URL.revokeObjectURL(t.url));
+  showMsg($("globalMsg"),""); $("btnStart").click(); };
+$("btnExport").onclick = () => { const a=document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S.model,null,2)],{type:"application/json"}));
+  a.download = `dynamics_profile_${new Date().toISOString().slice(0,10)}.json`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000); };
+$("fileImport").onchange = async e => {
+  const f=e.target.files[0]; if(!f) return;
+  try { const p=JSON.parse(await f.text()); if(!validProfile(p)) throw new Error("Incompatible or corrupted profile file.");
+    S.model=p; saveProfile(); enterLive(p); } catch(err){ showMsg($("globalMsg"), err.message, "err"); }
+  e.target.value="";
+};
+// Offer saved calibration
+try { const p = JSON.parse(localStorage.getItem(LS_KEY)||"null");
+  if (validProfile(p)){ $("btnUseSaved").classList.remove("hidden");
+    $("btnUseSaved").textContent = `Use saved calibration (${new Date(p.date).toLocaleDateString()})`;
+    $("btnUseSaved").onclick = () => enterLive(p); } } catch {}
+if (!window.isSecureContext) showMsg($("globalMsg"),"Microphone access requires HTTPS or localhost. Open this file via a local server or a secure origin.","warn");
+</script>
+</body>
+</html>
